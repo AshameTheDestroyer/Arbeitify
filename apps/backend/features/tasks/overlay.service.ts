@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { createId } from "@arbeitify/lib";
+import { AppError, createId } from "@arbeitify/lib";
 import { PrismaService } from "../../src/prisma/prisma.service.js";
 
 @Injectable()
@@ -26,23 +26,6 @@ export class OverlayService {
         return map;
     }
 
-    async sprintMap(projectId: string, taskRefs: string[]) {
-        const sprints = await this.prisma.db.sprint.findMany({
-            where: { projectId },
-            include: { tasks: true },
-        });
-        const map = new Map<string, string[]>();
-        for (const sprint of sprints) {
-            for (const link of sprint.tasks) {
-                if (!taskRefs.includes(link.taskRef)) continue;
-                const list = map.get(link.taskRef) ?? [];
-                list.push(sprint.id);
-                map.set(link.taskRef, list);
-            }
-        }
-        return map;
-    }
-
     async ensureOrigin(projectId: string, taskRef: string, userId: string) {
         await this.prisma.db.taskOrigin.upsert({
             where: { projectId_taskRef: { projectId, taskRef } },
@@ -62,6 +45,44 @@ export class OverlayService {
                 projectId,
                 taskRef,
                 userId,
+            })),
+        });
+    }
+
+    async labelMap(projectId: string, taskRefs: string[]) {
+        const rows = await this.prisma.db.taskLabel.findMany({
+            where: { projectId, taskRef: { in: taskRefs } },
+        });
+        const map = new Map<string, string[]>();
+        for (const row of rows) {
+            const list = map.get(row.taskRef) ?? [];
+            list.push(row.labelId);
+            map.set(row.taskRef, list);
+        }
+        return map;
+    }
+
+    async setLabels(projectId: string, taskRef: string, labelIds: string[]) {
+        const unique = [...new Set(labelIds)];
+        if (unique.length) {
+            const valid = await this.prisma.db.projectLabel.findMany({
+                where: { projectId, id: { in: unique } },
+                select: { id: true },
+            });
+            if (valid.length !== unique.length) {
+                throw new AppError({ code: "VALIDATION", message: "Unknown label for this project", status: 400 });
+            }
+        }
+        await this.prisma.db.taskLabel.deleteMany({ where: { projectId, taskRef } });
+        if (unique.length === 0) {
+            return;
+        }
+        await this.prisma.db.taskLabel.createMany({
+            data: unique.map((labelId) => ({
+                id: createId("tlb"),
+                projectId,
+                labelId,
+                taskRef,
             })),
         });
     }

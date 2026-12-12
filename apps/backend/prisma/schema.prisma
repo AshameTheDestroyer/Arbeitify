@@ -58,8 +58,61 @@ model Project {
   comments    Comment[]
   sprints     Sprint[]
   attachments Attachment[]
+  statuses    ProjectStatus[]
+  labels      ProjectLabel[]
+  taskLabels  TaskLabel[]
 
   @@map("projects")
+}
+
+model ProjectLabel {
+  id        String   @id
+  projectId String   @map("project_id")
+  name      String
+  color     String
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  project    Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  taskLabels TaskLabel[]
+
+  @@unique([projectId, name])
+  @@index([projectId, position])
+  @@map("project_labels")
+}
+
+model TaskLabel {
+  id        String   @id
+  projectId String   @map("project_id")
+  labelId   String   @map("label_id")
+  taskRef   String   @map("task_ref")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  project Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  label   ProjectLabel @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, labelId, taskRef])
+  @@index([projectId, taskRef])
+  @@map("task_labels")
+}
+
+model ProjectStatus {
+  id        String   @id
+  projectId String   @map("project_id")
+  key       String
+  name      String
+  color     String
+  position  Int      @default(0)
+  isDone    Boolean  @default(false) @map("is_done")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, key])
+  @@index([projectId, position])
+  @@map("project_statuses")
 }
 
 model ProjectMembership {
@@ -80,15 +133,18 @@ model ProjectMembership {
 model Epic {
   id          String   @id
   projectId   String   @map("project_id")
+  sprintId    String?  @map("sprint_id")
   title       String
   description String?
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sprint  Sprint? @relation(fields: [sprintId], references: [id], onDelete: SetNull)
   tasks   Task[]
 
   @@index([projectId])
+  @@index([sprintId])
   @@map("epics")
 }
 
@@ -100,6 +156,7 @@ model Task {
   summary         String?
   status          String   @default("todo")
   priority        String   @default("Medium")
+  position        Int      @default(0)
   dependsOnJson   String   @default("[]") @map("depends_on_json")
   createdByUserId String?  @map("created_by_user_id")
   createdAt       DateTime @default(now()) @map("created_at")
@@ -112,6 +169,7 @@ model Task {
   attachments Attachment[]
 
   @@index([projectId])
+  @@index([projectId, status, position])
   @@index([epicId])
   @@map("tasks")
 }
@@ -185,24 +243,11 @@ model Sprint {
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 
-  project Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  tasks   SprintTask[]
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  epics   Epic[]
 
   @@index([projectId])
   @@map("sprints")
-}
-
-model SprintTask {
-  id        String   @id
-  sprintId  String   @map("sprint_id")
-  taskRef   String   @map("task_ref")
-  createdAt DateTime @default(now()) @map("created_at")
-
-  sprint Sprint @relation(fields: [sprintId], references: [id], onDelete: Cascade)
-
-  @@unique([sprintId, taskRef])
-  @@index([taskRef])
-  @@map("sprint_tasks")
 }
 
 model Attachment {

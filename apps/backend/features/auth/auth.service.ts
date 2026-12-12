@@ -126,4 +126,18 @@ export class AuthService implements OnModuleInit {
             is_admin: user.isAdmin,
         };
     }
+
+    async listUsers() {
+        const users = await this.prisma.db.user.findMany({
+            orderBy: { displayName: "asc" },
+            select: { id: true, email: true, displayName: true },
+        });
+        return {
+            users: users.map((u: { id: string; email: string; displayName: string }) => ({
+                id: u.id,
+                email: u.email,
+                display_name: u.displayName,
+            })),
+        };
+    }
 }

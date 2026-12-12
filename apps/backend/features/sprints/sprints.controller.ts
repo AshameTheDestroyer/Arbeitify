@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
-import { createSprintBodySchema, sprintTasksBodySchema } from "@arbeitify/dto";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
+import { createSprintBodySchema, updateSprintBodySchema } from "@arbeitify/dto";
 import { AppError } from "@arbeitify/lib";
 import type { Request } from "express";
 import { AuthGuard } from "../auth/auth.guard.js";
@@ -25,17 +25,26 @@ export class SprintsController {
         return this.sprints.create(req.user, projectId, parsed.data);
     }
 
-    @Put("v1/projects/:projectId/sprints/:sprintId/tasks")
-    setTasks(
+    @Patch("v1/projects/:projectId/sprints/:sprintId")
+    update(
         @Req() req: Request & { user: RequestUser },
         @Param("projectId") projectId: string,
         @Param("sprintId") sprintId: string,
         @Body() body: unknown,
     ) {
-        const parsed = sprintTasksBodySchema.safeParse(body);
+        const parsed = updateSprintBodySchema.safeParse(body);
         if (!parsed.success) {
             throw new AppError({ code: "VALIDATION", message: "Invalid input", status: 400, details: parsed.error.flatten() });
         }
-        return this.sprints.setTasks(req.user, projectId, sprintId, parsed.data.task_ids);
+        return this.sprints.update(req.user, projectId, sprintId, parsed.data);
+    }
+
+    @Delete("v1/projects/:projectId/sprints/:sprintId")
+    remove(
+        @Req() req: Request & { user: RequestUser },
+        @Param("projectId") projectId: string,
+        @Param("sprintId") sprintId: string,
+    ) {
+        return this.sprints.remove(req.user, projectId, sprintId);
     }
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Req, UseGuards } from "@nestjs/common";
 import {
     assignBodySchema,
     commentBodySchema,
@@ -6,6 +6,9 @@ import {
     createTaskBodySchema,
     patchStatusBodySchema,
     patchSubtaskBodySchema,
+    reorderTasksBodySchema,
+    setTaskLabelsBodySchema,
+    updateEpicBodySchema,
     updateTaskBodySchema,
 } from "@arbeitify/dto";
 import { AppError } from "@arbeitify/lib";
@@ -31,6 +34,29 @@ export class TasksController {
             throw new AppError({ code: "VALIDATION", message: "Invalid input", status: 400, details: parsed.error.flatten() });
         }
         return this.tasks.createEpic(req.user, projectId, parsed.data);
+    }
+
+    @Patch("v1/projects/:projectId/epics/:epicId")
+    updateEpic(
+        @Req() req: Request & { user: RequestUser },
+        @Param("projectId") projectId: string,
+        @Param("epicId") epicId: string,
+        @Body() body: unknown,
+    ) {
+        const parsed = updateEpicBodySchema.safeParse(body);
+        if (!parsed.success) {
+            throw new AppError({ code: "VALIDATION", message: "Invalid input", status: 400, details: parsed.error.flatten() });
+        }
+        return this.tasks.updateEpic(req.user, projectId, epicId, parsed.data);
+    }
+
+    @Delete("v1/projects/:projectId/epics/:epicId")
+    deleteEpic(
+        @Req() req: Request & { user: RequestUser },
+        @Param("projectId") projectId: string,
+        @Param("epicId") epicId: string,
+    ) {
+        return this.tasks.deleteEpic(req.user, projectId, epicId);
     }
 
     @Get("v1/projects/:projectId/tasks")
@@ -64,6 +90,24 @@ export class TasksController {
             throw new AppError({ code: "VALIDATION", message: "Invalid input", status: 400, details: parsed.error.flatten() });
         }
         return this.tasks.updateTask(req.user, projectId, taskId, parsed.data);
+    }
+
+    @Delete("v1/projects/:projectId/tasks/:taskId")
+    deleteTask(
+        @Req() req: Request & { user: RequestUser },
+        @Param("projectId") projectId: string,
+        @Param("taskId") taskId: string,
+    ) {
+        return this.tasks.deleteTask(req.user, projectId, taskId);
+    }
+
+    @Put("v1/projects/:projectId/tasks/reorder")
+    reorderTasks(@Req() req: Request & { user: RequestUser }, @Param("projectId") projectId: string, @Body() body: unknown) {
+        const parsed = reorderTasksBodySchema.safeParse(body);
+        if (!parsed.success) {
+            throw new AppError({ code: "VALIDATION", message: "Invalid input", status: 400, details: parsed.error.flatten() });
+        }
+        return this.tasks.reorderTasks(req.user, projectId, parsed.data.status, parsed.data.ordered_ids);
     }
 
     @Patch("v1/projects/:projectId/tasks/:taskId/status")
@@ -106,6 +150,20 @@ export class TasksController {
             throw new AppError({ code: "VALIDATION", message: "Invalid input", status: 400, details: parsed.error.flatten() });
         }
         return this.tasks.setAssignees(req.user, projectId, taskId, parsed.data.user_ids);
+    }
+
+    @Post("v1/projects/:projectId/tasks/:taskId/labels")
+    setLabels(
+        @Req() req: Request & { user: RequestUser },
+        @Param("projectId") projectId: string,
+        @Param("taskId") taskId: string,
+        @Body() body: unknown,
+    ) {
+        const parsed = setTaskLabelsBodySchema.safeParse(body);
+        if (!parsed.success) {
+            throw new AppError({ code: "VALIDATION", message: "Invalid input", status: 400, details: parsed.error.flatten() });
+        }
+        return this.tasks.setLabels(req.user, projectId, taskId, parsed.data.label_ids);
     }
 
     @Get("v1/projects/:projectId/tasks/:taskId/comments")
