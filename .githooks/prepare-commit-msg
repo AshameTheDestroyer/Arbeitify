@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+# Strip AI co-author trailers from commit messages.
+msg_file="$1"
+if [ -z "$msg_file" ] || [ ! -f "$msg_file" ]; then
+  exit 0
+fi
+tmp="$(mktemp)"
+grep -v -E '^Co-authored-by:.*Cursor' "$msg_file" > "$tmp" || true
+mv "$tmp" "$msg_file"

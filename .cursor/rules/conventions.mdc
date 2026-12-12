@@ -1,0 +1,17 @@
+---
+description: Urkanon coding and documentation conventions
+alwaysApply: true
+---
+
+# Conventions
+
+- No code comments in source (`//`, `/* */`, JSDoc). Prefer clear names.
+- Feature design belongs in `<app-or-package>/features/<feature-slug>/<feature-slug>-architecture.md` (intent, boundaries, flows, ownership, failure modes).
+- Do not create `docs/superpowers/` or any `**/superpowers/**` paths.
+- Shared contracts live in `@urkanon/dto`; pure helpers in `@urkanon/lib`. Apps never import each other.
+- Package scripts must invoke CLIs by bin name (`expo`, `next`, `eslint`), never hardcoded `../../node_modules/...` paths — pnpm does not hoist bins to the repo root.
+- Expo/Metro under pnpm: keep `unstable_enableSymlinks` on and do not set `disableHierarchicalLookup: true` (that breaks resolving deps nested beside packages in `.pnpm`).
+- Env samples live only under each app (`apps/*/.env.example`). No duplicate root `.env.example`.
+- Root convenience scripts: `pnpm dev:backend`, `pnpm dev:frontend`, `pnpm dev:mobile` (and matching `pnpm --filter @urkanon/<app> dev`).
+- Backend `dev` compiles with `tsc --watch` then runs `node --watch dist/main.js` via `apps/backend/scripts/dev.mjs`. Do not run `src/*.ts` directly with Node strip-types — ESM `.js` import specifiers will not resolve to `.ts` sources.
+- Frontend navigation that goes somewhere must be a real link (`PlainLink` / Next `Link` / `<a>`), not a button with `router.push`, so users can open in a new tab. Keep existing visual classes; use `ink-plain-link` to kill default blue/purple link chrome.

@@ -1,0 +1,32 @@
+{
+    "name": "arbeitify",
+    "private": true,
+    "packageManager": "pnpm@9.15.9",
+    "scripts": {
+        "dev": "turbo run dev",
+        "dev:backend": "pnpm --filter @arbeitify/backend dev",
+        "dev:backend:full": "pnpm --filter @arbeitify/backend dev:full",
+        "dev:frontend": "pnpm --filter @arbeitify/frontend dev",
+        "db:up": "pnpm --filter @arbeitify/backend db:up",
+        "db:down": "pnpm --filter @arbeitify/backend db:down",
+        "db:migrate": "pnpm --filter @arbeitify/backend db:migrate",
+        "docker:up": "docker compose up -d --wait postgres minio && docker compose up -d minio-init",
+        "docker:down": "docker compose down",
+        "docker:ps": "docker compose ps",
+        "docker:logs": "docker compose logs -f --tail=100",
+        "studio": "pnpm --filter @arbeitify/backend studio",
+        "build": "turbo run build",
+        "lint": "turbo run lint",
+        "typecheck": "turbo run typecheck",
+        "test": "turbo run test",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm locales:check",
+        "locales:check": "pnpm --filter @arbeitify/locales check:completeness"
+    },
+    "devDependencies": {
+        "prettier": "^3.5.3",
+        "turbo": "^2.5.4",
+        "typescript": "^5.8.3"
+    }
+}
