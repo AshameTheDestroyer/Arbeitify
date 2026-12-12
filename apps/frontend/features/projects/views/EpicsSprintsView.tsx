@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppChrome } from "@/components/AppChrome";
 import { PlainLink } from "@/components/PlainLink";
 import { api } from "@/lib/api";
+import { emptyPageInfo, mergeById, withPageQuery, type PageInfo } from "@/lib/page";
 
 type User = { id: string; email: string; display_name: string; is_admin: boolean };
 type Project = { id: string; name: string; accent: string; my_role: "moderator" | "member" | null; capabilities: { write: boolean } };
@@ -22,6 +23,9 @@ export function EpicsSprintsView({ projectId }: { projectId: string }) {
     const [project, setProject] = useState<Project | null>(null);
     const [epics, setEpics] = useState<Epic[]>([]);
     const [sprints, setSprints] = useState<Sprint[]>([]);
+    const [epicsPage, setEpicsPage] = useState<PageInfo>(emptyPageInfo());
+    const [sprintsPage, setSprintsPage] = useState<PageInfo>(emptyPageInfo());
+    const [loadingMore, setLoadingMore] = useState<"epics" | "sprints" | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [epicModal, setEpicModal] = useState<"create" | "edit" | null>(null);
     const [sprintModal, setSprintModal] = useState<"create" | "edit" | null>(null);
@@ -55,12 +59,14 @@ export function EpicsSprintsView({ projectId }: { projectId: string }) {
             setUser(me.user);
             const [projectRes, epicsRes, sprintsRes] = await Promise.all([
                 api<{ project: Project }>(`/v1/projects/${projectId}`),
-                api<{ epics: Epic[] }>(`/v1/projects/${projectId}/epics`),
-                api<{ sprints: Sprint[] }>(`/v1/projects/${projectId}/sprints`),
+                api<{ epics: Epic[]; page: PageInfo }>(withPageQuery(`/v1/projects/${projectId}/epics`, { limit: 40 })),
+                api<{ sprints: Sprint[]; page: PageInfo }>(withPageQuery(`/v1/projects/${projectId}/sprints`, { limit: 40 })),
             ]);
             setProject(projectRes.project);
             setEpics(epicsRes.epics);
+            setEpicsPage(epicsRes.page);
             setSprints(sprintsRes.sprints);
+            setSprintsPage(sprintsRes.page);
             if (projectRes.project.accent in accents) {
                 setAccent(projectRes.project.accent as AccentId, PROFILE_THEME_ORIGIN);
             }
@@ -73,6 +79,34 @@ export function EpicsSprintsView({ projectId }: { projectId: string }) {
     useEffect(() => {
         void load();
     }, [load]);
+
+    async function loadMoreEpics() {
+        if (!epicsPage.has_more || !epicsPage.next_cursor || loadingMore) return;
+        setLoadingMore("epics");
+        try {
+            const res = await api<{ epics: Epic[]; page: PageInfo }>(
+                withPageQuery(`/v1/projects/${projectId}/epics`, { cursor: epicsPage.next_cursor, limit: 40 }),
+            );
+            setEpics((prev) => mergeById(prev, res.epics));
+            setEpicsPage(res.page);
+        } finally {
+            setLoadingMore(null);
+        }
+    }
+
+    async function loadMoreSprints() {
+        if (!sprintsPage.has_more || !sprintsPage.next_cursor || loadingMore) return;
+        setLoadingMore("sprints");
+        try {
+            const res = await api<{ sprints: Sprint[]; page: PageInfo }>(
+                withPageQuery(`/v1/projects/${projectId}/sprints`, { cursor: sprintsPage.next_cursor, limit: 40 }),
+            );
+            setSprints((prev) => mergeById(prev, res.sprints));
+            setSprintsPage(res.page);
+        } finally {
+            setLoadingMore(null);
+        }
+    }
 
     function openCreateEpic(sprintId?: string) {
         setEditingEpic(null);
@@ -271,6 +305,21 @@ export function EpicsSprintsView({ projectId }: { projectId: string }) {
                         {backlogEpics.length === 0 ? <li className="af-page-meta">{t("app", "no_epic")}</li> : backlogEpics.map(renderEpicRow)}
                     </ul>
                 </section>
+
+                {(sprintsPage.has_more || epicsPage.has_more) && (
+                    <div className="af-row">
+                        {sprintsPage.has_more ? (
+                            <Button loading={loadingMore === "sprints"} onPress={() => void loadMoreSprints()}>
+                                Load more
+                            </Button>
+                        ) : null}
+                        {epicsPage.has_more ? (
+                            <Button loading={loadingMore === "epics"} onPress={() => void loadMoreEpics()}>
+                                Load more
+                            </Button>
+                        ) : null}
+                    </div>
+                )}
             </div>
 
             <Modal
@@ -339,7 +388,7 @@ export function EpicsSprintsView({ projectId }: { projectId: string }) {
                     </>
                 }
             >
-                <TextField label={t("app", "name")} value={sprintName} onChangeText={setSprintName} />
+                <TextField label={t("app", "name_field")} value={sprintName} onChangeText={setSprintName} />
             </Modal>
 
             <ConfirmDialog

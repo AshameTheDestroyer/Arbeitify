@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AppChrome } from "@/components/AppChrome";
 import { PlainLink } from "@/components/PlainLink";
 import { api } from "@/lib/api";
+import { emptyPageInfo, mergeById, withPageQuery, type PageInfo } from "@/lib/page";
 
 type Project = {
     id: string;
@@ -22,6 +23,8 @@ export function ProjectsHomeView() {
     const { t, href } = useI18n();
     const [user, setUser] = useState<User | null>(null);
     const [projects, setProjects] = useState<Project[]>([]);
+    const [projectsPage, setProjectsPage] = useState<PageInfo>(emptyPageInfo());
+    const [loadingMore, setLoadingMore] = useState(false);
     const [name, setName] = useState("");
     const [mode, setMode] = useState<"local" | "http">("local");
     const [httpBaseUrl, setHttpBaseUrl] = useState("");
@@ -34,10 +37,25 @@ export function ProjectsHomeView() {
         try {
             const me = await api<{ user: User }>("/v1/auth/me");
             setUser(me.user);
-            const list = await api<{ projects: Project[] }>("/v1/projects");
+            const list = await api<{ projects: Project[]; page: PageInfo }>(withPageQuery("/v1/projects", { limit: 40 }));
             setProjects(list.projects);
+            setProjectsPage(list.page);
         } catch {
             window.location.href = href("/login");
+        }
+    }
+
+    async function loadMoreProjects() {
+        if (!projectsPage.has_more || !projectsPage.next_cursor || loadingMore) return;
+        setLoadingMore(true);
+        try {
+            const list = await api<{ projects: Project[]; page: PageInfo }>(
+                withPageQuery("/v1/projects", { cursor: projectsPage.next_cursor, limit: 40 }),
+            );
+            setProjects((prev) => mergeById(prev, list.projects));
+            setProjectsPage(list.page);
+        } finally {
+            setLoadingMore(false);
         }
     }
 
@@ -135,6 +153,11 @@ export function ProjectsHomeView() {
                     </li>
                 ))}
             </ul>
+            {projectsPage.has_more ? (
+                <Button loading={loadingMore} onPress={() => void loadMoreProjects()}>
+                    Load more
+                </Button>
+            ) : null}
         </AppChrome>
     );
 }
