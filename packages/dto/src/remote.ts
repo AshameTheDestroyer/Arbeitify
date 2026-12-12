@@ -1,12 +1,16 @@
 import { z } from "zod";
-import { attachmentSchema, epicSchema, subtaskSchema, taskPrioritySchema, taskStatusSchema } from "./task.js";
+import { attachmentSchema, subtaskSchema, taskPrioritySchema, taskStatusSchema } from "./task.js";
 
 export const remoteCapabilitiesSchema = z.object({
     read: z.boolean(),
     write: z.boolean().optional().default(false),
 });
 
-export const remoteEpicSchema = epicSchema;
+export const remoteEpicSchema = z.object({
+    id: z.string(),
+    title: z.string(),
+    description: z.string().nullable().optional(),
+});
 
 export const remoteTaskSchema = z.object({
     id: z.string(),

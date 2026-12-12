@@ -18,6 +18,13 @@ export const userSchema = z.object({
     is_admin: z.boolean(),
 });
 
+export const publicUserSchema = z.object({
+    id: z.string(),
+    email: z.string().email(),
+    display_name: z.string(),
+});
+
 export type RegisterBody = z.infer<typeof registerBodySchema>;
 export type LoginBody = z.infer<typeof loginBodySchema>;
 export type UserDto = z.infer<typeof userSchema>;
+export type PublicUserDto = z.infer<typeof publicUserSchema>;
