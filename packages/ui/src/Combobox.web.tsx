@@ -103,9 +103,12 @@ function ComboboxPanel<T extends string | number>({ options, value, searchable, 
                             data-selected={selected ? "true" : undefined}
                             onClick={() => onSelect(option.value)}
                         >
-                            <span className="ink-combobox-option-text">
-                                <span>{option.label}</span>
-                                {option.description ? <span className="ink-combobox-option-desc">{option.description}</span> : null}
+                            <span className="ink-combobox-option-main">
+                                {option.swatch ? <span className="ink-swatch" style={{ background: option.swatch }} aria-hidden /> : null}
+                                <span className="ink-combobox-option-text">
+                                    <span>{option.label}</span>
+                                    {option.description ? <span className="ink-combobox-option-desc">{option.description}</span> : null}
+                                </span>
                             </span>
                             {selected ? <CheckIcon /> : null}
                         </button>
@@ -160,7 +163,10 @@ export function Combobox<T extends string | number = string>({
                         }
                     }}
                 >
-                    <span className="ink-combobox-value">{selected?.label ?? placeholder}</span>
+                    <span className="ink-combobox-value">
+                        {selected?.swatch ? <span className="ink-swatch" style={{ background: selected.swatch }} aria-hidden /> : null}
+                        <span>{selected?.label ?? placeholder}</span>
+                    </span>
                     <ChevronIcon />
                 </button>
             )}

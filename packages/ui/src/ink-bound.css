@@ -801,7 +801,7 @@ html::-webkit-scrollbar-corner {
 
 .ink-popover {
     position: fixed;
-    z-index: 240;
+    z-index: 1400;
     box-sizing: border-box;
     min-width: 12rem;
     max-width: calc(100vw - 16px);
@@ -949,9 +949,79 @@ html::-webkit-scrollbar-corner {
 }
 
 .ink-combobox-value {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ink-space-2);
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.ink-combobox-option-main {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ink-space-2);
+    min-width: 0;
+}
+
+.ink-swatch {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 0.95rem;
+    height: 0.95rem;
+    border: 2px solid var(--ink-line);
+    border-radius: 3px;
+    box-shadow: 1px 1px 0 var(--ink-shadow);
+}
+
+.ink-plain-link {
+    color: inherit;
+    text-decoration: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+.ink-plain-link:hover {
+    color: var(--ink-accent);
+}
+
+.ink-plain-link:focus-visible {
+    outline: 3px solid var(--ink-accent);
+    outline-offset: 3px;
+}
+
+.ink-file-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.ink-file-btn[data-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.ink-file-btn input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.ink-file-btn input[type="file"]:disabled {
+    cursor: not-allowed;
+}
+
+.ink-file-name {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 0.9rem;
 }
 
 .ink-combobox-panel {
@@ -1182,7 +1252,7 @@ html::-webkit-scrollbar-corner {
 .ink-modal-root {
     position: fixed;
     inset: 0;
-    z-index: 200;
+    z-index: 1300;
     display: grid;
     place-items: center;
     padding: var(--ink-space-4);
@@ -1210,6 +1280,49 @@ html::-webkit-scrollbar-corner {
 
 .ink-modal[data-size="sm"] {
     width: min(100%, 28rem);
+}
+
+.ink-modal[data-size="md"] {
+    width: min(100%, 36rem);
+}
+
+.ink-modal[data-size="lg"] {
+    width: min(100%, 48rem);
+}
+
+.ink-check-glyph {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid var(--ink-line);
+    border-radius: 4px;
+    background: var(--ink-paper);
+    font-size: 0;
+    font-weight: 900;
+    flex: 0 0 1.25rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.ink-combobox-option[data-selected="true"] .ink-check-glyph {
+    background: var(--ink-accent);
+    border-color: var(--ink-line);
+    color: transparent;
+}
+
+.ink-combobox-option[data-selected="true"] .ink-check-glyph::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0.28rem;
+    top: 0.05rem;
+    width: 0.28rem;
+    height: 0.55rem;
+    border: solid var(--ink-accent-contrast);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
 }
 
 .ink-modal-head {
