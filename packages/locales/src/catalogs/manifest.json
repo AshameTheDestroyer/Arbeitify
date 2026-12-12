@@ -1,0 +1,23 @@
+{
+    "defaultLanguage": "en",
+    "languages": [
+        {
+            "code": "en",
+            "name": "English",
+            "nativeName": "English",
+            "dir": "ltr",
+            "required": true,
+            "enabled": true,
+            "fallbacks": []
+        },
+        {
+            "code": "ar",
+            "name": "Arabic",
+            "nativeName": "العربية",
+            "dir": "rtl",
+            "required": true,
+            "enabled": true,
+            "fallbacks": ["en"]
+        }
+    ]
+}

@@ -1,0 +1,30 @@
+{
+    "name": "@arbeitify/dto",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        }
+    },
+    "scripts": {
+        "build": "tsc -p tsconfig.json",
+        "typecheck": "tsc -p tsconfig.json --noEmit",
+        "lint": "eslint .",
+        "test": "node --experimental-strip-types --experimental-transform-types --test src/paths.test.ts"
+    },
+    "dependencies": {
+        "zod": "^3.25.28"
+    },
+    "devDependencies": {
+        "@arbeitify/eslint-config": "workspace:*",
+        "@arbeitify/tsconfig": "workspace:*",
+        "@types/node": "^22.15.21",
+        "eslint": "^9.27.0",
+        "typescript": "^5.8.3"
+    }
+}

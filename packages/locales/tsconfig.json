@@ -1,0 +1,11 @@
+{
+    "extends": "@arbeitify/tsconfig/library.json",
+    "compilerOptions": {
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "noEmit": true,
+        "rootDir": "src",
+        "resolveJsonModule": true
+    },
+    "include": ["src/**/*.ts", "src/**/*.json"]
+}
