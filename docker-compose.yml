@@ -1,0 +1,61 @@
+# Local infrastructure for Arbeitify apps.
+# Creds and ports must stay aligned with apps/backend/.env.example.
+#
+#   pnpm docker:up
+#   pnpm docker:down
+#
+# Postgres host 5435→5432 (avoid clash with Urkanon 5434),
+# MinIO API 9010, console 9011.
+
+services:
+    postgres:
+        image: postgres:16-alpine
+        restart: unless-stopped
+        ports:
+            - "5435:5432"
+        environment:
+            POSTGRES_USER: arbeitify
+            POSTGRES_PASSWORD: arbeitify
+            POSTGRES_DB: arbeitify
+        volumes:
+            - arbeitify_pg:/var/lib/postgresql/data
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U arbeitify -d arbeitify"]
+            interval: 5s
+            timeout: 5s
+            retries: 12
+            start_period: 5s
+
+    minio:
+        image: cgr.dev/chainguard/minio:latest
+        restart: unless-stopped
+        command: server /data --console-address ":9001"
+        ports:
+            - "9010:9000"
+            - "9011:9001"
+        environment:
+            MINIO_ROOT_USER: arbeitify
+            MINIO_ROOT_PASSWORD: arbeitifysecret
+        volumes:
+            - arbeitify_minio:/data
+        healthcheck:
+            test: ["CMD", "minio", "--version"]
+            interval: 10s
+            timeout: 5s
+            retries: 6
+            start_period: 5s
+
+    minio-init:
+        image: cgr.dev/chainguard/minio-client:latest
+        depends_on:
+            minio:
+                condition: service_started
+        environment:
+            MC_HOST_local: http://arbeitify:arbeitifysecret@minio:9000
+        entrypoint: ["mc"]
+        command: ["mb", "--ignore-existing", "local/arbeitify"]
+        restart: on-failure
+
+volumes:
+    arbeitify_pg:
+    arbeitify_minio:
