@@ -1,0 +1,226 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  displayName  String   @map("display_name")
+  isAdmin      Boolean  @default(false) @map("is_admin")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  sessions     Session[]
+  memberships  ProjectMembership[]
+  createdTasks Task[]              @relation("TaskCreator")
+  assignments  TaskAssignment[]
+  comments     Comment[]
+  uploads      Attachment[]
+
+  @@map("users")
+}
+
+model Session {
+  token     String   @id
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Project {
+  id              String   @id
+  name            String
+  mode            String
+  accent          String   @default("teal")
+  httpBaseUrl     String?  @map("http_base_url")
+  httpAuthType    String?  @map("http_auth_type")
+  httpAuthToken   String?  @map("http_auth_token")
+  httpAuthHeader  String?  @map("http_auth_header")
+  capabilitiesJson String  @default("{\"read\":true,\"write\":true}") @map("capabilities_json")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  memberships ProjectMembership[]
+  epics       Epic[]
+  tasks       Task[]
+  assignments TaskAssignment[]
+  origins     TaskOrigin[]
+  comments    Comment[]
+  sprints     Sprint[]
+  attachments Attachment[]
+
+  @@map("projects")
+}
+
+model ProjectMembership {
+  id        String   @id
+  projectId String   @map("project_id")
+  userId    String   @map("user_id")
+  role      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId])
+  @@map("project_memberships")
+}
+
+model Epic {
+  id          String   @id
+  projectId   String   @map("project_id")
+  title       String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   Task[]
+
+  @@index([projectId])
+  @@map("epics")
+}
+
+model Task {
+  id              String   @id
+  projectId       String   @map("project_id")
+  epicId          String?  @map("epic_id")
+  title           String
+  summary         String?
+  status          String   @default("todo")
+  priority        String   @default("Medium")
+  dependsOnJson   String   @default("[]") @map("depends_on_json")
+  createdByUserId String?  @map("created_by_user_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  epic        Epic?            @relation(fields: [epicId], references: [id], onDelete: SetNull)
+  createdBy   User?            @relation("TaskCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  subtasks    Subtask[]
+  attachments Attachment[]
+
+  @@index([projectId])
+  @@index([epicId])
+  @@map("tasks")
+}
+
+model Subtask {
+  id        String   @id
+  taskId    String   @map("task_id")
+  text      String
+  done      Boolean  @default(false)
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@map("subtasks")
+}
+
+model TaskAssignment {
+  id        String   @id
+  projectId String   @map("project_id")
+  taskRef   String   @map("task_ref")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, taskRef, userId])
+  @@index([projectId, taskRef])
+  @@map("task_assignments")
+}
+
+model TaskOrigin {
+  id              String   @id
+  projectId       String   @map("project_id")
+  taskRef         String   @map("task_ref")
+  createdByUserId String   @map("created_by_user_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, taskRef])
+  @@map("task_origins")
+}
+
+model Comment {
+  id        String   @id
+  projectId String   @map("project_id")
+  taskRef   String   @map("task_ref")
+  authorId  String   @map("author_id")
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author  User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, taskRef])
+  @@map("comments")
+}
+
+model Sprint {
+  id        String    @id
+  projectId String    @map("project_id")
+  name      String
+  startsAt  DateTime? @map("starts_at")
+  endsAt    DateTime? @map("ends_at")
+  status    String    @default("planned")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  project Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   SprintTask[]
+
+  @@index([projectId])
+  @@map("sprints")
+}
+
+model SprintTask {
+  id        String   @id
+  sprintId  String   @map("sprint_id")
+  taskRef   String   @map("task_ref")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  sprint Sprint @relation(fields: [sprintId], references: [id], onDelete: Cascade)
+
+  @@unique([sprintId, taskRef])
+  @@index([taskRef])
+  @@map("sprint_tasks")
+}
+
+model Attachment {
+  id               String   @id
+  projectId        String   @map("project_id")
+  taskId           String?  @map("task_id")
+  taskRef          String   @map("task_ref")
+  filename         String
+  mimeType         String   @map("mime_type")
+  size             Int
+  storageKey       String   @map("storage_key")
+  uploadedByUserId String   @map("uploaded_by_user_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task       Task?   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploadedBy User    @relation(fields: [uploadedByUserId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, taskRef])
+  @@map("attachments")
+}

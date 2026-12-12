@@ -1,0 +1,9 @@
+{
+    "extends": "@arbeitify/tsconfig/nestjs.json",
+    "compilerOptions": {
+        "outDir": "dist",
+        "rootDir": "."
+    },
+    "include": ["src/**/*.ts", "features/**/*.ts"],
+    "exclude": ["src/**/*.test.ts", "features/**/*.test.ts"]
+}

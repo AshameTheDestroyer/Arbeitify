@@ -1,0 +1,41 @@
+import { Body, Controller, Get, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
+import { createSprintBodySchema, sprintTasksBodySchema } from "@arbeitify/dto";
+import { AppError } from "@arbeitify/lib";
+import type { Request } from "express";
+import { AuthGuard } from "../auth/auth.guard.js";
+import type { RequestUser } from "../auth/auth.types.js";
+import { SprintsService } from "./sprints.service.js";
+
+@Controller()
+@UseGuards(AuthGuard)
+export class SprintsController {
+    constructor(private readonly sprints: SprintsService) {}
+
+    @Get("v1/projects/:projectId/sprints")
+    list(@Req() req: Request & { user: RequestUser }, @Param("projectId") projectId: string) {
+        return this.sprints.list(req.user, projectId);
+    }
+
+    @Post("v1/projects/:projectId/sprints")
+    create(@Req() req: Request & { user: RequestUser }, @Param("projectId") projectId: string, @Body() body: unknown) {
+        const parsed = createSprintBodySchema.safeParse(body);
+        if (!parsed.success) {
+            throw new AppError({ code: "VALIDATION", message: "Invalid input", status: 400, details: parsed.error.flatten() });
+        }
+        return this.sprints.create(req.user, projectId, parsed.data);
+    }
+
+    @Put("v1/projects/:projectId/sprints/:sprintId/tasks")
+    setTasks(
+        @Req() req: Request & { user: RequestUser },
+        @Param("projectId") projectId: string,
+        @Param("sprintId") sprintId: string,
+        @Body() body: unknown,
+    ) {
+        const parsed = sprintTasksBodySchema.safeParse(body);
+        if (!parsed.success) {
+            throw new AppError({ code: "VALIDATION", message: "Invalid input", status: 400, details: parsed.error.flatten() });
+        }
+        return this.sprints.setTasks(req.user, projectId, sprintId, parsed.data.task_ids);
+    }
+}

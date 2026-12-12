@@ -1,0 +1,21 @@
+# Tasks facade
+
+## Intent
+
+One Nest API for epics/tasks/subtasks across local DB and HTTP remotes, with local overlays for assignees, created-by, comments, and sprints.
+
+## Boundaries
+
+Browser never calls remotes. Remote JSON contract is documented in `docs/remote-json-contract.md`.
+
+## Flows
+
+`TasksFacadeService` selects local Prisma vs `HttpRemoteClient` from `project.mode`, merges overlays, enforces RBAC and `capabilities.write`.
+
+## Ownership
+
+`TasksFacadeService`, `OverlayService`, `HttpRemoteClient`, permissions helpers.
+
+## Failure modes
+
+Remote errors → 502. Readonly remote writes → 403 `REMOTE_READONLY`.
