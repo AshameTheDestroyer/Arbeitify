@@ -1,9 +1,10 @@
 import { Bricolage_Grotesque, IBM_Plex_Sans_Arabic, Literata, Noto_Naskh_Arabic } from "next/font/google";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { CSSProperties, ReactNode } from "react";
 import { LOCALE_COOKIE, getLocaleDefinition, normalizeLocale } from "../../features/i18n/locale-config";
 import { AppProviders } from "../components/AppProviders";
 import "@arbeitify/ui/ink-bound.css";
+import "../styles/app-shell.css";
 
 const display = Bricolage_Grotesque({
     subsets: ["latin"],
@@ -36,7 +37,8 @@ export const metadata = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
     const cookieStore = await cookies();
-    const locale = normalizeLocale(cookieStore.get(LOCALE_COOKIE)?.value);
+    const headerStore = await headers();
+    const locale = normalizeLocale(headerStore.get("x-arbeitify-locale") ?? cookieStore.get(LOCALE_COOKIE)?.value);
     const definition = getLocaleDefinition(locale);
     const dir = definition?.dir ?? "ltr";
 

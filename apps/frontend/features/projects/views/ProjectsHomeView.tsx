@@ -1,10 +1,10 @@
 "use client";
 
-import { Button, TextField, Select } from "@arbeitify/ui";
+import { Button, Select, TextField } from "@arbeitify/ui";
 import { useI18n } from "@features/i18n/I18nProvider";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppChrome } from "@/components/AppChrome";
+import { PlainLink } from "@/components/PlainLink";
 import { api } from "@/lib/api";
 
 type Project = {
@@ -75,51 +75,63 @@ export function ProjectsHomeView() {
 
     return (
         <AppChrome user={user}>
-            <h1 style={{ fontFamily: "var(--ink-font-display)" }}>{t("app", "projects")}</h1>
-            <form onSubmit={(e) => void createProject(e)} style={{ display: "grid", gap: "0.75rem", marginBottom: "1.5rem", maxWidth: 640 }}>
-                <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "end" }}>
-                    <TextField label={t("app", "new_project")} value={name} onChangeText={setName} />
-                    <Select
-                        label={t("app", "settings")}
-                        value={mode}
-                        onChange={setMode}
-                        options={[
-                            { value: "local", label: t("app", "local_project") },
-                            { value: "http", label: t("app", "http_project") },
-                        ]}
-                    />
-                    <Button type="submit">{t("app", "create")}</Button>
+            <div className="af-page-hero">
+                <div>
+                    <p className="af-page-kicker">{t("app", "tagline")}</p>
+                    <h1 className="af-page-title">{t("app", "projects")}</h1>
                 </div>
-                {mode === "http" ? (
-                    <div style={{ display: "grid", gap: "0.75rem", border: "3px solid var(--ink-line)", padding: "1rem" }}>
-                        <TextField label="HTTP base URL" value={httpBaseUrl} onChangeText={setHttpBaseUrl} placeholder="https://example.com/api/" />
+            </div>
+
+            <section className="af-panel af-accent-panel" style={{ marginBottom: "1.25rem" }}>
+                <h2 className="af-panel-title">{t("app", "new_project")}</h2>
+                <form onSubmit={(e) => void createProject(e)} className="af-stack">
+                    <div className="af-row">
+                        <TextField label={t("app", "new_project")} value={name} onChangeText={setName} />
                         <Select
-                            label="Auth"
-                            value={httpAuthType}
-                            onChange={setHttpAuthType}
+                            label={t("app", "project_mode")}
+                            value={mode}
+                            onChange={setMode}
                             options={[
-                                { value: "none", label: "None" },
-                                { value: "bearer", label: "Bearer" },
-                                { value: "api_key", label: "API key header" },
+                                { value: "local", label: t("app", "local_project") },
+                                { value: "http", label: t("app", "http_project") },
                             ]}
                         />
-                        {httpAuthType !== "none" ? <TextField label="Token" value={httpAuthToken} onChangeText={setHttpAuthToken} /> : null}
-                        {httpAuthType === "api_key" ? <TextField label="Header name" value={httpAuthHeader} onChangeText={setHttpAuthHeader} /> : null}
+                        <Button type="submit" variant="primary">
+                            {t("app", "create")}
+                        </Button>
                     </div>
-                ) : null}
-            </form>
-            {error ? <p style={{ color: "var(--ink-danger)" }}>{error}</p> : null}
-            {projects.length === 0 ? <p>{t("app", "no_projects")}</p> : null}
-            <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: "0.75rem" }}>
-                {projects.map((project) => (
-                    <li key={project.id} style={{ border: "3px solid var(--ink-line)", padding: "1rem", boxShadow: "4px 4px 0 var(--ink-shadow)" }}>
-                        <Link href={href(`/projects/${project.id}`)} style={{ color: "inherit", textDecoration: "none", fontWeight: 700 }}>
-                            {project.name}
-                        </Link>
-                        <div style={{ opacity: 0.8 }}>
-                            {project.mode}
-                            {!project.capabilities.write ? ` · ${t("app", "readonly")}` : ""}
+                    {mode === "http" ? (
+                        <div className="af-stack af-panel" style={{ boxShadow: "none" }}>
+                            <TextField label={t("app", "http_base_url")} value={httpBaseUrl} onChangeText={setHttpBaseUrl} placeholder="https://example.com/api/" />
+                            <Select
+                                label={t("app", "auth")}
+                                value={httpAuthType}
+                                onChange={setHttpAuthType}
+                                options={[
+                                    { value: "none", label: t("app", "auth_none") },
+                                    { value: "bearer", label: t("app", "auth_bearer") },
+                                    { value: "api_key", label: t("app", "auth_api_key") },
+                                ]}
+                            />
+                            {httpAuthType !== "none" ? <TextField label={t("app", "token")} value={httpAuthToken} onChangeText={setHttpAuthToken} /> : null}
+                            {httpAuthType === "api_key" ? <TextField label={t("app", "header_name")} value={httpAuthHeader} onChangeText={setHttpAuthHeader} /> : null}
                         </div>
+                    ) : null}
+                    {error ? <p style={{ color: "var(--ink-danger)", margin: 0 }}>{error}</p> : null}
+                </form>
+            </section>
+
+            {projects.length === 0 ? <p className="af-page-meta">{t("app", "no_projects")}</p> : null}
+            <ul className="af-project-grid">
+                {projects.map((project) => (
+                    <li key={project.id}>
+                        <PlainLink href={href(`/projects/${project.id}`)} className="af-project-card">
+                            <span className="af-project-card-title">{project.name}</span>
+                            <span className="af-project-card-meta">
+                                {project.mode === "http" ? t("app", "http_project") : t("app", "local_project")}
+                                {!project.capabilities.write ? ` · ${t("app", "readonly")}` : ""}
+                            </span>
+                        </PlainLink>
                     </li>
                 ))}
             </ul>
