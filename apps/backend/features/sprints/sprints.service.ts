@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { AppError, createId } from "@arbeitify/lib";
-import type { CreateSprintBody } from "@arbeitify/dto";
+import type { CreateSprintBody, UpdateSprintBody } from "@arbeitify/dto";
 import { PrismaService } from "../../src/prisma/prisma.service.js";
 import type { RequestUser } from "../auth/auth.types.js";
 import { ProjectAccessService } from "../projects/project-access.service.js";
@@ -19,7 +19,7 @@ export class SprintsService {
             starts_at: sprint.startsAt?.toISOString() ?? null,
             ends_at: sprint.endsAt?.toISOString() ?? null,
             status: sprint.status,
-            task_ids: (sprint.tasks ?? []).map((t: any) => t.taskRef),
+            epic_ids: (sprint.epics ?? []).map((e: any) => e.id),
         };
     }
 
@@ -27,7 +27,7 @@ export class SprintsService {
         await this.access.requireMember(projectId, user);
         const sprints = await this.prisma.db.sprint.findMany({
             where: { projectId },
-            include: { tasks: true },
+            include: { epics: { select: { id: true } } },
             orderBy: { createdAt: "desc" },
         });
         return { sprints: sprints.map((s: any) => this.map(s)) };
@@ -44,24 +44,37 @@ export class SprintsService {
                 endsAt: body.ends_at ? new Date(body.ends_at) : null,
                 status: body.status ?? "planned",
             },
-            include: { tasks: true },
+            include: { epics: { select: { id: true } } },
         });
         return { sprint: this.map(sprint) };
     }
 
-    async setTasks(user: RequestUser, projectId: string, sprintId: string, taskIds: string[]) {
+    async update(user: RequestUser, projectId: string, sprintId: string, body: UpdateSprintBody) {
+        await this.access.requireModerator(projectId, user);
+        const existing = await this.prisma.db.sprint.findFirst({ where: { id: sprintId, projectId } });
+        if (!existing) {
+            throw new AppError({ code: "NOT_FOUND", message: "Sprint not found", status: 404 });
+        }
+        const sprint = await this.prisma.db.sprint.update({
+            where: { id: sprintId },
+            data: {
+                name: body.name ?? undefined,
+                startsAt: body.starts_at === undefined ? undefined : body.starts_at ? new Date(body.starts_at) : null,
+                endsAt: body.ends_at === undefined ? undefined : body.ends_at ? new Date(body.ends_at) : null,
+                status: body.status ?? undefined,
+            },
+            include: { epics: { select: { id: true } } },
+        });
+        return { sprint: this.map(sprint) };
+    }
+
+    async remove(user: RequestUser, projectId: string, sprintId: string) {
         await this.access.requireModerator(projectId, user);
         const sprint = await this.prisma.db.sprint.findFirst({ where: { id: sprintId, projectId } });
         if (!sprint) {
             throw new AppError({ code: "NOT_FOUND", message: "Sprint not found", status: 404 });
         }
-        await this.prisma.db.sprintTask.deleteMany({ where: { sprintId } });
-        if (taskIds.length) {
-            await this.prisma.db.sprintTask.createMany({
-                data: taskIds.map((taskRef) => ({ id: createId("spt"), sprintId, taskRef })),
-            });
-        }
-        const updated = await this.prisma.db.sprint.findUnique({ where: { id: sprintId }, include: { tasks: true } });
-        return { sprint: this.map(updated) };
+        await this.prisma.db.sprint.delete({ where: { id: sprintId } });
+        return { ok: true };
     }
 }

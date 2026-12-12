@@ -165,6 +165,7 @@ export type ComboboxOption<T extends string | number = string> = {
     label: string;
     description?: string;
     disabled?: boolean;
+    swatch?: string;
 };
 
 export type ComboboxProps<T extends string | number = string> = {
@@ -205,6 +206,16 @@ export type TabsProps = {
 
 export type SelectProps<T extends string | number = string> = Omit<ComboboxProps<T>, "searchable">;
 
+export type FileButtonProps = {
+    label: string;
+    accept?: string;
+    multiple?: boolean;
+    disabled?: boolean;
+    pending?: boolean;
+    ariaLabel?: string;
+    onFiles: (files: FileList) => void;
+};
+
 export type ConfirmDialogProps = {
     open: boolean;
     title: string;
@@ -215,6 +226,38 @@ export type ConfirmDialogProps = {
     pending?: boolean;
     onConfirm: () => void;
     onCancel: () => void;
+};
+
+export type ModalSize = "sm" | "md" | "lg";
+
+export type ModalProps = {
+    open: boolean;
+    title: string;
+    description?: string;
+    onClose: () => void;
+    children?: ReactNode;
+    footer?: ReactNode;
+    size?: ModalSize;
+    pending?: boolean;
+};
+
+export type ChecklistOption<T extends string | number = string> = {
+    value: T;
+    label: string;
+    description?: string;
+};
+
+export type ChecklistComboboxProps<T extends string | number = string> = {
+    options: ChecklistOption<T>[];
+    value: T[];
+    onChange: (value: T[]) => void;
+    label?: string;
+    ariaLabel?: string;
+    placeholder?: string;
+    searchPlaceholder?: string;
+    emptyMessage?: string;
+    disabled?: boolean;
+    pageSize?: number;
 };
 
 export type ToastTone = "neutral" | "accent" | "danger";

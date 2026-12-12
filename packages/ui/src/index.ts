@@ -18,7 +18,10 @@ export { Combobox } from "./Combobox";
 export { Badge } from "./Badge";
 export { Tabs } from "./Tabs";
 export { Select } from "./Select";
+export { FileButton } from "./FileButton";
 export { ConfirmDialog } from "./ConfirmDialog";
+export { Modal } from "./Modal";
+export { ChecklistCombobox } from "./ChecklistCombobox";
 export { ToastProvider, useToast } from "./Toast";
 export { Drawer } from "./Drawer";
 export { Tree } from "./Tree";
@@ -36,9 +39,14 @@ export type {
     ChoiceGroupProps,
     ComboboxOption,
     ComboboxProps,
+    ChecklistComboboxProps,
+    ChecklistOption,
     ConfirmDialogProps,
     DrawerProps,
     DrawerSide,
+    FileButtonProps,
+    ModalProps,
+    ModalSize,
     OtpInputProps,
     MixedInlineProps,
     PasswordFieldProps,

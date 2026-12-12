@@ -1,0 +1,511 @@
+.af-shell {
+    min-height: 100vh;
+    max-width: 100vw;
+    overflow-x: clip;
+    background:
+        radial-gradient(circle at 12% -10%, color-mix(in srgb, var(--ink-accent) 18%, transparent), transparent 42%),
+        radial-gradient(circle at 88% 0%, color-mix(in srgb, var(--ink-accent-light) 22%, transparent), transparent 36%),
+        var(--ink-paper);
+    color: var(--ink-ink);
+}
+
+.af-shell-header {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.9rem 1.5rem;
+    border-bottom: 3px solid var(--ink-line);
+    background: color-mix(in srgb, var(--ink-field) 92%, transparent);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.af-brand {
+    font-family: var(--ink-font-display);
+    font-weight: 800;
+    font-size: 1.45rem;
+    letter-spacing: -0.03em;
+}
+
+.af-shell-actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.af-shell-user {
+    font-weight: 600;
+    color: var(--ink-muted);
+}
+
+.af-shell-main {
+    box-sizing: border-box;
+    padding: 1.25rem 1.5rem 2.5rem;
+    width: min(100%, 1480px);
+    max-width: 100%;
+    min-width: 0;
+    margin: 0 auto;
+}
+
+.af-shell-main[data-wide="true"] {
+    width: 100%;
+    max-width: 100%;
+}
+
+.af-page-hero {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: end;
+    margin-bottom: 1.25rem;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.af-page-hero > .af-row {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    min-width: 0;
+}
+
+.af-page-kicker {
+    margin: 0;
+    color: var(--ink-muted);
+    font-weight: 600;
+}
+
+.af-page-title {
+    margin: 0.35rem 0 0;
+    font-family: var(--ink-font-display);
+    font-size: clamp(1.8rem, 3vw, 2.6rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: var(--ink-ink);
+}
+
+.af-page-title::after {
+    content: "";
+    display: block;
+    width: 3.5rem;
+    height: 0.35rem;
+    margin-top: 0.55rem;
+    background: var(--ink-accent);
+    box-shadow: 2px 2px 0 var(--ink-shadow);
+}
+
+.af-page-meta {
+    margin: 0.4rem 0 0;
+    color: var(--ink-muted);
+}
+
+.af-panel {
+    border: 3px solid var(--ink-line);
+    background: var(--ink-field);
+    box-shadow: 4px 4px 0 var(--ink-shadow);
+    padding: 1rem;
+}
+
+.af-panel + .af-panel {
+    margin-top: 1rem;
+}
+
+.af-panel-title {
+    margin: 0 0 0.75rem;
+    font-family: var(--ink-font-display);
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.af-stack {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.af-row {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: end;
+}
+
+.af-project-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.af-project-card {
+    display: grid;
+    gap: 0.45rem;
+    border: 3px solid var(--ink-line);
+    border-inline-start: 6px solid var(--ink-accent);
+    background: var(--ink-field);
+    box-shadow: 4px 4px 0 var(--ink-shadow);
+    padding: 1rem 1.1rem;
+    transition:
+        transform 0.12s ease,
+        box-shadow 0.12s ease,
+        border-color 0.12s ease;
+}
+
+.af-project-card:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink-accent) 35%, var(--ink-shadow));
+    border-color: color-mix(in srgb, var(--ink-accent) 45%, var(--ink-line));
+}
+
+.af-project-card-title {
+    font-family: var(--ink-font-display);
+    font-weight: 800;
+    font-size: 1.2rem;
+}
+
+.af-project-card-meta {
+    color: var(--ink-muted);
+    font-size: 0.95rem;
+}
+
+.af-auth-card {
+    width: min(100%, 28rem);
+    margin: 2rem auto 0;
+}
+
+.af-kanban {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(240px, 280px);
+    gap: 0.85rem;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 0.75rem;
+    padding-inline-end: 0.35rem;
+    align-items: start;
+}
+
+.af-column {
+    border: 3px solid var(--ink-line);
+    background: color-mix(in srgb, var(--ink-paper) 70%, var(--ink-field));
+    box-shadow: 4px 4px 0 var(--ink-shadow);
+    min-height: 22rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.af-column[data-drop="true"] {
+    outline: 3px dashed var(--ink-accent);
+    outline-offset: -6px;
+}
+
+.af-column-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.75rem 0.85rem;
+    border-bottom: 3px solid var(--ink-line);
+    background: var(--ink-field);
+    cursor: grab;
+}
+
+.af-column-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-family: var(--ink-font-display);
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.af-column-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.6rem;
+    height: 1.6rem;
+    padding: 0 0.35rem;
+    border: 2px solid var(--ink-line);
+    background: var(--ink-paper);
+    font-size: 0.8rem;
+    font-weight: 800;
+}
+
+.af-column-body {
+    display: grid;
+    gap: 0.55rem;
+    padding: 0.7rem;
+    flex: 1;
+    align-content: start;
+    align-items: stretch;
+}
+
+.af-card {
+    appearance: none;
+    width: 100%;
+    height: fit-content;
+    text-align: start;
+    border: 2px solid var(--ink-line);
+    background: var(--ink-paper);
+    box-shadow: 2px 2px 0 var(--ink-shadow);
+    padding: 0.7rem 0.75rem;
+    cursor: grab;
+    font: inherit;
+    color: inherit;
+    display: grid;
+    gap: 0.35rem;
+    align-content: start;
+    transition:
+        transform 0.12s ease,
+        box-shadow 0.12s ease;
+}
+
+.af-card:hover,
+.af-card[data-selected="true"] {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 var(--ink-shadow);
+    border-color: var(--ink-accent);
+}
+
+.af-card:active {
+    cursor: grabbing;
+}
+
+.af-card-title {
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.af-card-meta {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    color: var(--ink-muted);
+    font-size: 0.85rem;
+}
+
+.af-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border: 2px solid var(--ink-line);
+    background: var(--ink-field);
+    padding: 0.1rem 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.af-label-chip {
+    max-width: 100%;
+}
+
+.af-empty-column {
+    margin: 0;
+    padding: 1rem 0.5rem;
+    color: var(--ink-muted);
+    text-align: center;
+    font-size: 0.92rem;
+}
+
+.af-status-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+}
+
+.af-status-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.65rem;
+    align-items: center;
+    border: 2px solid var(--ink-line);
+    background: var(--ink-paper);
+    padding: 0.55rem 0.65rem;
+}
+
+.af-status-actions {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+}
+
+.af-member-list,
+.af-quiet-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.45rem;
+}
+
+.af-member-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    align-items: center;
+    border-bottom: 2px solid color-mix(in srgb, var(--ink-line) 35%, transparent);
+    padding-bottom: 0.35rem;
+    min-width: 0;
+}
+
+.af-member-row > :first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.af-attachment {
+    display: grid;
+    gap: 0.4rem;
+    border: 2px solid var(--ink-line);
+    padding: 0.55rem;
+    background: var(--ink-paper);
+}
+
+.af-attachment img {
+    max-width: 100%;
+    border: 2px solid var(--ink-line);
+}
+
+.af-comment {
+    border-bottom: 2px solid color-mix(in srgb, var(--ink-line) 30%, transparent);
+    padding-bottom: 0.45rem;
+}
+
+.af-toolbar {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: end;
+    margin-bottom: 1rem;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.af-filters {
+    margin-bottom: 0.85rem;
+}
+
+.af-bundle-row {
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+    margin-bottom: 1rem;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.af-bundle {
+    border: 2px solid var(--ink-line);
+    background: var(--ink-field);
+    padding: 0.7rem 0.85rem;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.af-bundle strong {
+    display: block;
+    margin-bottom: 0.45rem;
+    font-family: var(--ink-font-display);
+}
+
+.af-card-title-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+}
+
+.af-card-desc {
+    color: var(--ink-muted);
+    font-size: 0.88rem;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.af-priority {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-muted);
+    flex: 0 0 auto;
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+.af-priority[data-priority="high"] {
+    color: var(--ink-danger);
+}
+
+.af-priority[data-priority="medium"] {
+    color: var(--ink-accent);
+}
+
+.af-priority[data-priority="low"] {
+    color: var(--ink-muted);
+}
+
+.af-accent-panel {
+    border-color: color-mix(in srgb, var(--ink-accent) 55%, var(--ink-line));
+    box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink-accent) 35%, var(--ink-shadow));
+}
+
+.af-accent-bar {
+    padding: 0.85rem;
+    border: 3px solid color-mix(in srgb, var(--ink-accent) 40%, var(--ink-line));
+    background: color-mix(in srgb, var(--ink-accent) 8%, var(--ink-field));
+    box-shadow: 3px 3px 0 color-mix(in srgb, var(--ink-accent) 25%, var(--ink-shadow));
+}
+
+.af-status-row[data-dragging="true"],
+.af-column[data-drop="true"] .af-column-head {
+    outline: 2px dashed var(--ink-accent);
+    outline-offset: -2px;
+}
+
+.ink-btn.ink-plain-link,
+a.ink-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    color: inherit;
+}
+
+.af-side-rail {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+@media (min-width: 1100px) {
+    .af-side-rail {
+        grid-template-columns: 1.2fr 1fr 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .af-project-card,
+    .af-card,
+    .af-shell-header {
+        transition: none;
+    }
+}

@@ -2,7 +2,7 @@
 
 ## Intent
 
-One Nest API for epics/tasks/subtasks across local DB and HTTP remotes, with local overlays for assignees, created-by, comments, and sprints.
+One Nest API for epics/tasks/subtasks across local DB and HTTP remotes, with local overlays for assignees, labels, created-by, and comments. Sprints parent epics (`Epic.sprintId`) on local projects; tasks attach only to epics.
 
 ## Boundaries
 

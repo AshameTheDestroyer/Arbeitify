@@ -14,6 +14,7 @@
         "@arbeitify/locales": "workspace:*",
         "@arbeitify/theme": "workspace:*",
         "@arbeitify/ui": "workspace:*",
+        "lucide-react": "^1.90.0",
         "next": "^15.3.2",
         "react": "^19.1.0",
         "react-dom": "^19.1.0"

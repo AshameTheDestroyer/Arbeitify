@@ -18,9 +18,14 @@ export const updateProjectBodySchema = createProjectBodySchema.partial().extend(
 });
 
 export const addMemberBodySchema = z.object({
-    email: z.string().email(),
+    user_id: z.string().min(1),
     role: membershipRoleSchema.default("member"),
 });
+
+export const updateMemberBodySchema = z.object({
+    role: membershipRoleSchema,
+});
+
 
 export const projectSchema = z.object({
     id: z.string(),
@@ -38,4 +43,5 @@ export const projectSchema = z.object({
 
 export type CreateProjectBody = z.infer<typeof createProjectBodySchema>;
 export type UpdateProjectBody = z.infer<typeof updateProjectBodySchema>;
+export type UpdateMemberBody = z.infer<typeof updateMemberBodySchema>;
 export type ProjectDto = z.infer<typeof projectSchema>;

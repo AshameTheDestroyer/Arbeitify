@@ -2,10 +2,10 @@
 
 import { Button, PasswordField, TextField } from "@arbeitify/ui";
 import { useI18n } from "@features/i18n/I18nProvider";
-import Link from "next/link";
 import { useState } from "react";
-import { api } from "@/lib/api";
 import { AppChrome } from "@/components/AppChrome";
+import { PlainLink } from "@/components/PlainLink";
+import { api } from "@/lib/api";
 
 export function LoginView() {
     const { t, href } = useI18n();
@@ -33,19 +33,21 @@ export function LoginView() {
 
     return (
         <AppChrome>
-            <h1 style={{ fontFamily: "var(--ink-font-display)" }}>{t("app", "sign_in")}</h1>
-            <p>{t("app", "tagline")}</p>
-            <form onSubmit={(e) => void onSubmit(e)} style={{ display: "grid", gap: "1rem", maxWidth: 420 }}>
-                <TextField label={t("app", "email")} value={email} onChangeText={setEmail} autoComplete="email" keyboardType="email-address" />
-                <PasswordField label={t("app", "password")} value={password} onChangeText={setPassword} autoComplete="current-password" />
-                {error ? <p style={{ color: "var(--ink-danger)" }}>{error}</p> : null}
-                <Button type="submit" disabled={pending}>
-                    {t("app", "sign_in")}
-                </Button>
-            </form>
-            <p style={{ marginTop: "1rem" }}>
-                <Link href={href("/register")}>{t("app", "sign_up")}</Link>
-            </p>
+            <div className="af-auth-card af-panel">
+                <p className="af-page-kicker">{t("app", "tagline")}</p>
+                <h1 className="af-page-title">{t("app", "sign_in")}</h1>
+                <form onSubmit={(e) => void onSubmit(e)} className="af-stack" style={{ marginTop: "1.25rem" }}>
+                    <TextField label={t("app", "email")} value={email} onChangeText={setEmail} autoComplete="email" keyboardType="email-address" />
+                    <PasswordField label={t("app", "password")} value={password} onChangeText={setPassword} autoComplete="current-password" />
+                    {error ? <p style={{ color: "var(--ink-danger)", margin: 0 }}>{error}</p> : null}
+                    <Button type="submit" disabled={pending}>
+                        {t("app", "sign_in")}
+                    </Button>
+                </form>
+                <p style={{ marginTop: "1rem", marginBottom: 0 }}>
+                    <PlainLink href={href("/register")}>{t("app", "sign_up")}</PlainLink>
+                </p>
+            </div>
         </AppChrome>
     );
 }

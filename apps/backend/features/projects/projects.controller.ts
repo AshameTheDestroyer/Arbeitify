@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
-import { addMemberBodySchema, apiPaths, createProjectBodySchema, updateProjectBodySchema } from "@arbeitify/dto";
+import { addMemberBodySchema, apiPaths, createProjectBodySchema, updateMemberBodySchema, updateProjectBodySchema } from "@arbeitify/dto";
 import { AppError } from "@arbeitify/lib";
 import type { Request } from "express";
 import { AuthGuard } from "../auth/auth.guard.js";
@@ -50,7 +50,21 @@ export class ProjectsController {
         if (!parsed.success) {
             throw new AppError({ code: "VALIDATION", message: "Invalid input", status: 400, details: parsed.error.flatten() });
         }
-        return this.projects.addMember(req.user, projectId, parsed.data.email, parsed.data.role);
+        return this.projects.addMember(req.user, projectId, parsed.data.user_id, parsed.data.role);
+    }
+
+    @Patch("v1/projects/:projectId/members/:userId")
+    updateMember(
+        @Req() req: Request & { user: RequestUser },
+        @Param("projectId") projectId: string,
+        @Param("userId") userId: string,
+        @Body() body: unknown,
+    ) {
+        const parsed = updateMemberBodySchema.safeParse(body);
+        if (!parsed.success) {
+            throw new AppError({ code: "VALIDATION", message: "Invalid input", status: 400, details: parsed.error.flatten() });
+        }
+        return this.projects.updateMemberRole(req.user, projectId, userId, parsed.data.role);
     }
 
     @Delete("v1/projects/:projectId/members/:userId")

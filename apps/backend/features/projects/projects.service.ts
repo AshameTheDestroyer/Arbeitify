@@ -5,6 +5,7 @@ import { PrismaService } from "../../src/prisma/prisma.service.js";
 import type { RequestUser } from "../auth/auth.types.js";
 import { ProjectAccessService } from "./project-access.service.js";
 import { HttpRemoteClient } from "../tasks/http-remote.client.js";
+import { DEFAULT_PROJECT_STATUSES } from "../statuses/default-statuses.js";
 
 @Injectable()
 export class ProjectsService {
@@ -87,6 +88,16 @@ export class ProjectsService {
                         role: "moderator",
                     },
                 },
+                statuses: {
+                    create: DEFAULT_PROJECT_STATUSES.map((status) => ({
+                        id: createId("sts"),
+                        key: status.key,
+                        name: status.name,
+                        color: status.color,
+                        position: status.position,
+                        isDone: status.isDone,
+                    })),
+                },
             },
         });
         return { project: this.mapProject(project, "moderator") };
@@ -145,9 +156,9 @@ export class ProjectsService {
         };
     }
 
-    async addMember(user: RequestUser, projectId: string, email: string, role: "moderator" | "member") {
+    async addMember(user: RequestUser, projectId: string, userId: string, role: "moderator" | "member") {
         await this.access.requireModerator(projectId, user);
-        const target = await this.prisma.db.user.findUnique({ where: { email: email.toLowerCase() } });
+        const target = await this.prisma.db.user.findUnique({ where: { id: userId } });
         if (!target) {
             throw new AppError({ code: "NOT_FOUND", message: "User not found", status: 404 });
         }
@@ -163,6 +174,38 @@ export class ProjectsService {
                 email: membership.user.email,
                 display_name: membership.user.displayName,
                 role: membership.role,
+            },
+        };
+    }
+
+    async updateMemberRole(user: RequestUser, projectId: string, memberUserId: string, role: "moderator" | "member") {
+        await this.access.requireModerator(projectId, user);
+        const membership = await this.access.getMembership(projectId, memberUserId);
+        if (!membership) {
+            throw new AppError({ code: "NOT_FOUND", message: "Membership not found", status: 404 });
+        }
+        if (membership.role === "moderator" && role === "member") {
+            if (memberUserId === user.id) {
+                throw new AppError({ code: "FORBIDDEN", message: "Cannot demote yourself", status: 403 });
+            }
+            const moderators = await this.prisma.db.projectMembership.count({
+                where: { projectId, role: "moderator" },
+            });
+            if (moderators <= 1) {
+                throw new AppError({ code: "FORBIDDEN", message: "Cannot demote the last moderator", status: 403 });
+            }
+        }
+        const updated = await this.prisma.db.projectMembership.update({
+            where: { projectId_userId: { projectId, userId: memberUserId } },
+            data: { role },
+            include: { user: true },
+        });
+        return {
+            member: {
+                user_id: updated.userId,
+                email: updated.user.email,
+                display_name: updated.user.displayName,
+                role: updated.role,
             },
         };
     }

@@ -60,4 +60,10 @@ export class AuthController {
     me(@Req() req: Request & { user: RequestUser }) {
         return { user: this.auth.toPublic(req.user) };
     }
+
+    @Get(apiPaths.users.replace(/^\//, ""))
+    @UseGuards(AuthGuard)
+    listUsers() {
+        return this.auth.listUsers();
+    }
 }

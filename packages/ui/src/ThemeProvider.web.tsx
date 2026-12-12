@@ -108,12 +108,13 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
             if (next === modeRef.current || transitioning.current) return;
 
             const fromProfile = isProfileThemeOrigin(origin);
+            const accentForApply = accentRef.current;
+            modeRef.current = next;
+            window.localStorage.setItem(themeStorageKey, next);
             const apply = () => {
                 setModeState(next);
-                modeRef.current = next;
-                window.localStorage.setItem(themeStorageKey, next);
                 if (!previewRef.current) {
-                    applyDomTheme(next, accentRef.current);
+                    applyDomTheme(next, accentForApply);
                 }
                 if (fromProfile) {
                     clearThemePrefsDirty(window.localStorage);
@@ -142,15 +143,16 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
 
     const setAccent = useCallback(
         (next: AccentId, origin?: unknown) => {
-            if (next === accentRef.current || transitioning.current) return;
+            if (next === accentRef.current) return;
 
             const fromProfile = isProfileThemeOrigin(origin);
+            accentRef.current = next;
+            window.localStorage.setItem(accentStorageKey, next);
+            const modeForApply = modeRef.current;
             const apply = () => {
                 setAccentState(next);
-                accentRef.current = next;
-                window.localStorage.setItem(accentStorageKey, next);
                 if (!previewRef.current) {
-                    applyDomTheme(modeRef.current, next);
+                    applyDomTheme(modeForApply, next);
                 }
                 if (fromProfile) {
                     clearThemePrefsDirty(window.localStorage);
@@ -159,7 +161,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
                 }
             };
 
-            if (previewRef.current) {
+            if (previewRef.current || transitioning.current || fromProfile) {
                 apply();
                 return;
             }
