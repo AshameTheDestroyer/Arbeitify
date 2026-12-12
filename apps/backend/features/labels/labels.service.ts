@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import type { CreateProjectLabelBody, UpdateProjectLabelBody } from "@arbeitify/dto";
-import { AppError, createId } from "@arbeitify/lib";
+import type { CreateProjectLabelBody, PageQuery, UpdateProjectLabelBody } from "@arbeitify/dto";
+import { AppError, createId, decodeCursor, pageOf, resolvePageLimit } from "@arbeitify/lib";
 import { PrismaService } from "../../src/prisma/prisma.service.js";
 import type { RequestUser } from "../auth/auth.types.js";
 import { ProjectAccessService } from "../projects/project-access.service.js";
@@ -21,13 +21,24 @@ export class LabelsService {
         };
     }
 
-    async list(user: RequestUser, projectId: string) {
+    async list(user: RequestUser, projectId: string, pageQuery: PageQuery = {}) {
         await this.access.requireMember(projectId, user);
+        const limit = resolvePageLimit(pageQuery.limit);
+        const cursor = decodeCursor<{ p: number; id: string }>(pageQuery.cursor);
+        const where: Record<string, unknown> = { projectId };
+        if (cursor) {
+            where.OR = [
+                { position: cursor.p, id: { gt: cursor.id } },
+                { position: { gt: cursor.p } },
+            ];
+        }
         const rows = await this.prisma.db.projectLabel.findMany({
-            where: { projectId },
-            orderBy: { position: "asc" },
+            where,
+            orderBy: [{ position: "asc" }, { id: "asc" }],
+            take: limit + 1,
         });
-        return { labels: rows.map((row: (typeof rows)[number]) => this.map(row)) };
+        const { items, page } = pageOf(rows, limit, (row: (typeof rows)[number]) => ({ p: row.position, id: row.id }));
+        return { labels: items.map((row: (typeof items)[number]) => this.map(row)), page };
     }
 
     async create(user: RequestUser, projectId: string, body: CreateProjectLabelBody) {

@@ -12,6 +12,8 @@ Browser never calls remotes. Remote JSON contract is documented in `docs/remote-
 
 `TasksFacadeService` selects local Prisma vs `HttpRemoteClient` from `project.mode`, merges overlays, enforces RBAC and `capabilities.write`.
 
+List endpoints accept `cursor` + `limit` (and task filters) and return `{ items…, page: { next_cursor, has_more } }`. Remotes must use the same page envelope (`docs/remote-json-contract.md`).
+
 ## Ownership
 
 `TasksFacadeService`, `OverlayService`, `HttpRemoteClient`, permissions helpers.

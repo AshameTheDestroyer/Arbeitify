@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { addMemberBodySchema, apiPaths, createProjectBodySchema, updateMemberBodySchema, updateProjectBodySchema } from "@arbeitify/dto";
 import { AppError } from "@arbeitify/lib";
 import type { Request } from "express";
+import { parsePageQuery } from "../../src/http/page-query.js";
 import { AuthGuard } from "../auth/auth.guard.js";
 import type { RequestUser } from "../auth/auth.types.js";
 import { ProjectsService } from "./projects.service.js";
@@ -12,8 +13,8 @@ export class ProjectsController {
     constructor(private readonly projects: ProjectsService) {}
 
     @Get(apiPaths.projects.replace(/^\//, ""))
-    list(@Req() req: Request & { user: RequestUser }) {
-        return this.projects.listForUser(req.user);
+    list(@Req() req: Request & { user: RequestUser }, @Query() query: Record<string, unknown>) {
+        return this.projects.listForUser(req.user, parsePageQuery(query));
     }
 
     @Post(apiPaths.projects.replace(/^\//, ""))
@@ -40,8 +41,12 @@ export class ProjectsController {
     }
 
     @Get("v1/projects/:projectId/members")
-    members(@Req() req: Request & { user: RequestUser }, @Param("projectId") projectId: string) {
-        return this.projects.listMembers(req.user, projectId);
+    members(
+        @Req() req: Request & { user: RequestUser },
+        @Param("projectId") projectId: string,
+        @Query() query: Record<string, unknown>,
+    ) {
+        return this.projects.listMembers(req.user, projectId, parsePageQuery(query));
     }
 
     @Post("v1/projects/:projectId/members")

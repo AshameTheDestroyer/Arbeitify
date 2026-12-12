@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import { AppError, createId } from "@arbeitify/lib";
-import type { CreateProjectBody, UpdateProjectBody } from "@arbeitify/dto";
+import { AppError, createId, decodeCursor, pageOf, resolvePageLimit } from "@arbeitify/lib";
+import type { CreateProjectBody, PageQuery, UpdateProjectBody } from "@arbeitify/dto";
 import { PrismaService } from "../../src/prisma/prisma.service.js";
 import type { RequestUser } from "../auth/auth.types.js";
 import { ProjectAccessService } from "./project-access.service.js";
@@ -29,25 +29,58 @@ export class ProjectsService {
         };
     }
 
-    async listForUser(user: RequestUser) {
+    async listForUser(user: RequestUser, pageQuery: PageQuery = {}) {
+        const limit = resolvePageLimit(pageQuery.limit);
+        const cursor = decodeCursor<{ t: string; id: string }>(pageQuery.cursor);
         if (user.isAdmin) {
-            const projects = await this.prisma.db.project.findMany({ orderBy: { createdAt: "desc" } });
+            const where: Record<string, unknown> = {};
+            if (cursor) {
+                const at = new Date(cursor.t);
+                where.OR = [
+                    { createdAt: at, id: { lt: cursor.id } },
+                    { createdAt: { lt: at } },
+                ];
+            }
+            const projects = await this.prisma.db.project.findMany({
+                where,
+                orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+                take: limit + 1,
+            });
+            const { items, page } = pageOf(projects, limit, (project: any) => ({
+                t: project.createdAt.toISOString(),
+                id: project.id,
+            }));
             return {
                 projects: await Promise.all(
-                    projects.map(async (project: any) => {
+                    items.map(async (project: any) => {
                         const membership = await this.access.getMembership(project.id, user.id);
                         return this.mapProject(project, membership?.role ?? "moderator");
                     }),
                 ),
+                page,
             };
         }
+        const where: Record<string, unknown> = { userId: user.id };
+        if (cursor) {
+            const at = new Date(cursor.t);
+            where.OR = [
+                { createdAt: at, id: { lt: cursor.id } },
+                { createdAt: { lt: at } },
+            ];
+        }
         const memberships = await this.prisma.db.projectMembership.findMany({
-            where: { userId: user.id },
+            where,
             include: { project: true },
-            orderBy: { createdAt: "desc" },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: limit + 1,
         });
+        const { items, page } = pageOf(memberships, limit, (m: any) => ({
+            t: m.createdAt.toISOString(),
+            id: m.id,
+        }));
         return {
-            projects: memberships.map((m: any) => this.mapProject(m.project, m.role)),
+            projects: items.map((m: any) => this.mapProject(m.project, m.role)),
+            page,
         };
     }
 
@@ -139,20 +172,36 @@ export class ProjectsService {
         return { project: this.mapProject(project, user.isAdmin ? "moderator" : (membership?.role ?? null)) };
     }
 
-    async listMembers(user: RequestUser, projectId: string) {
+    async listMembers(user: RequestUser, projectId: string, pageQuery: PageQuery = {}) {
         await this.access.requireMember(projectId, user);
+        const limit = resolvePageLimit(pageQuery.limit);
+        const cursor = decodeCursor<{ t: string; id: string }>(pageQuery.cursor);
+        const where: Record<string, unknown> = { projectId };
+        if (cursor) {
+            const at = new Date(cursor.t);
+            where.OR = [
+                { createdAt: at, id: { gt: cursor.id } },
+                { createdAt: { gt: at } },
+            ];
+        }
         const members = await this.prisma.db.projectMembership.findMany({
-            where: { projectId },
+            where,
             include: { user: true },
-            orderBy: { createdAt: "asc" },
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            take: limit + 1,
         });
+        const { items, page } = pageOf(members, limit, (m: any) => ({
+            t: m.createdAt.toISOString(),
+            id: m.id,
+        }));
         return {
-            members: members.map((m: any) => ({
+            members: items.map((m: any) => ({
                 user_id: m.userId,
                 email: m.user.email,
                 display_name: m.user.displayName,
                 role: m.role,
             })),
+            page,
         };
     }
 

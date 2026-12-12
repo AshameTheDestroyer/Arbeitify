@@ -1,6 +1,11 @@
 import { Injectable } from "@nestjs/common";
-import type { CreateProjectStatusBody, ReorderProjectStatusesBody, UpdateProjectStatusBody } from "@arbeitify/dto";
-import { AppError, createId } from "@arbeitify/lib";
+import type {
+    CreateProjectStatusBody,
+    PageQuery,
+    ReorderProjectStatusesBody,
+    UpdateProjectStatusBody,
+} from "@arbeitify/dto";
+import { AppError, createId, decodeCursor, pageOf, resolvePageLimit } from "@arbeitify/lib";
 import { PrismaService } from "../../src/prisma/prisma.service.js";
 import type { RequestUser } from "../auth/auth.types.js";
 import { ProjectAccessService } from "../projects/project-access.service.js";
@@ -45,21 +50,30 @@ export class StatusesService {
         });
     }
 
-    async list(user: RequestUser, projectId: string) {
+    async list(user: RequestUser, projectId: string, pageQuery: PageQuery = {}) {
         await this.access.requireMember(projectId, user);
-        const rows = await this.prisma.db.projectStatus.findMany({
-            where: { projectId },
-            orderBy: { position: "asc" },
-        });
-        if (rows.length === 0) {
+        const limit = resolvePageLimit(pageQuery.limit);
+        let existing = await this.prisma.db.projectStatus.count({ where: { projectId } });
+        if (existing === 0) {
             await this.seedDefaults(projectId);
-            const seeded = await this.prisma.db.projectStatus.findMany({
-                where: { projectId },
-                orderBy: { position: "asc" },
-            });
-            return { statuses: seeded.map((row: (typeof seeded)[number]) => this.mapStatus(row)) };
+            existing = await this.prisma.db.projectStatus.count({ where: { projectId } });
         }
-        return { statuses: rows.map((row: (typeof rows)[number]) => this.mapStatus(row)) };
+        void existing;
+        const cursor = decodeCursor<{ p: number; id: string }>(pageQuery.cursor);
+        const where: Record<string, unknown> = { projectId };
+        if (cursor) {
+            where.OR = [
+                { position: cursor.p, id: { gt: cursor.id } },
+                { position: { gt: cursor.p } },
+            ];
+        }
+        const rows = await this.prisma.db.projectStatus.findMany({
+            where,
+            orderBy: [{ position: "asc" }, { id: "asc" }],
+            take: limit + 1,
+        });
+        const { items, page } = pageOf(rows, limit, (row: (typeof rows)[number]) => ({ p: row.position, id: row.id }));
+        return { statuses: items.map((row: (typeof items)[number]) => this.mapStatus(row)), page };
     }
 
     async assertValidKey(projectId: string, key: string) {

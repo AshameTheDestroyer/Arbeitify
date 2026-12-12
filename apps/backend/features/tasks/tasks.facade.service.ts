@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
-import { AppError, createId } from "@arbeitify/lib";
-import type { CreateEpicBody, CreateTaskBody, UpdateEpicBody, UpdateTaskBody } from "@arbeitify/dto";
+import { AppError, createId, decodeCursor, emptyPageInfo, pageOf, resolvePageLimit } from "@arbeitify/lib";
+import type { CreateEpicBody, CreateTaskBody, PageQuery, TaskListQuery, UpdateEpicBody, UpdateTaskBody } from "@arbeitify/dto";
+import { filterIds } from "../../src/http/page-query.js";
 import { PrismaService } from "../../src/prisma/prisma.service.js";
 import type { RequestUser } from "../auth/auth.types.js";
 import { ProjectAccessService } from "../projects/project-access.service.js";
@@ -57,21 +58,37 @@ export class TasksFacadeService {
         }));
     }
 
-    async listEpics(user: RequestUser, projectId: string) {
+    async listEpics(user: RequestUser, projectId: string, pageQuery: PageQuery = {}) {
+        const limit = resolvePageLimit(pageQuery.limit);
         const { project } = await this.access.requireMember(projectId, user);
         if (project.mode === "http") {
-            const epics = await this.remote.listEpics(this.remote.authFromProject(project));
+            const remote = await this.remote.listEpics(this.remote.authFromProject(project), pageQuery);
             return {
-                epics: epics.map((e) => ({
+                epics: remote.epics.map((e) => ({
                     id: e.id,
                     title: e.title,
                     description: e.description ?? null,
                     sprint_id: null as string | null,
                 })),
+                page: remote.page,
             };
         }
-        const epics = await this.prisma.db.epic.findMany({ where: { projectId }, orderBy: { createdAt: "asc" } });
-        return { epics: epics.map((e: any) => this.mapEpic(e)) };
+        const cursor = decodeCursor<{ t: string; id: string }>(pageQuery.cursor);
+        const where: Record<string, unknown> = { projectId };
+        if (cursor) {
+            const at = new Date(cursor.t);
+            where.OR = [
+                { createdAt: at, id: { gt: cursor.id } },
+                { createdAt: { gt: at } },
+            ];
+        }
+        const epics = await this.prisma.db.epic.findMany({
+            where,
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            take: limit + 1,
+        });
+        const { items, page } = pageOf(epics, limit, (e: any) => ({ t: e.createdAt.toISOString(), id: e.id }));
+        return { epics: items.map((e: any) => this.mapEpic(e)), page };
     }
 
     async createEpic(user: RequestUser, projectId: string, body: CreateEpicBody) {
@@ -104,44 +121,133 @@ export class TasksFacadeService {
         return { epic: this.mapEpic(epic) };
     }
 
-    async listTasks(user: RequestUser, projectId: string) {
+    async listTasks(user: RequestUser, projectId: string, query: TaskListQuery = {}) {
+        const limit = resolvePageLimit(query.limit);
         const { project } = await this.access.requireMember(projectId, user);
+        const labelFilter = filterIds(query.label_id);
+        const assigneeFilter = filterIds(query.assignee_id);
+
         if (project.mode === "http") {
-            const tasks = await this.remote.listTasks(this.remote.authFromProject(project));
+            const remote = await this.remote.listTasks(this.remote.authFromProject(project), query);
+            let tasks = remote.tasks;
             const refs = tasks.map((t) => t.id);
             const [createdBy, assignees, labels] = await Promise.all([
                 this.overlay.createdByMap(projectId, refs),
                 this.overlay.assigneeMap(projectId, refs),
                 this.overlay.labelMap(projectId, refs),
             ]);
-            return {
-                tasks: tasks.map((t) => ({
-                    ...t,
-                    created_by_user_id: createdBy.get(t.id) ?? null,
-                    assignee_ids: assignees.get(t.id) ?? [],
-                    label_ids: labels.get(t.id) ?? [],
-                    attachments: t.attachments ?? [],
-                })),
-            };
+            let mapped = tasks.map((t) => ({
+                ...t,
+                created_by_user_id: createdBy.get(t.id) ?? null,
+                assignee_ids: assignees.get(t.id) ?? [],
+                label_ids: labels.get(t.id) ?? [],
+                attachments: t.attachments ?? [],
+            }));
+            if (labelFilter.ids.length || labelFilter.includeNone) {
+                mapped = mapped.filter((task) => {
+                    const ids = task.label_ids ?? [];
+                    const matchesNone = labelFilter.includeNone && ids.length === 0;
+                    const matchesId = labelFilter.ids.some((id) => ids.includes(id));
+                    return matchesNone || matchesId;
+                });
+            }
+            if (assigneeFilter.ids.length || assigneeFilter.includeNone) {
+                mapped = mapped.filter((task) => {
+                    const ids = task.assignee_ids ?? [];
+                    const matchesNone = assigneeFilter.includeNone && ids.length === 0;
+                    const matchesId = assigneeFilter.ids.some((id) => ids.includes(id));
+                    return matchesNone || matchesId;
+                });
+            }
+            const sprintFilter = filterIds(query.sprint_id);
+            if (sprintFilter.ids.length || sprintFilter.includeNone) {
+                mapped = mapped.filter((task) => {
+                    if (sprintFilter.includeNone && !task.epic_id) return true;
+                    return false;
+                });
+            }
+            return { tasks: mapped, page: remote.page };
         }
+
+        const and: Record<string, unknown>[] = [{ projectId }];
+        if (query.status) and.push({ status: query.status });
+        const needle = query.q?.trim();
+        if (needle) {
+            and.push({
+                OR: [
+                    { title: { contains: needle, mode: "insensitive" } },
+                    { summary: { contains: needle, mode: "insensitive" } },
+                ],
+            });
+        }
+        const epicFilter = filterIds(query.epic_id);
+        if (epicFilter.ids.length || epicFilter.includeNone) {
+            const parts: Record<string, unknown>[] = [];
+            if (epicFilter.includeNone) parts.push({ epicId: null });
+            if (epicFilter.ids.length) parts.push({ epicId: { in: epicFilter.ids } });
+            and.push({ OR: parts });
+        }
+        const sprintFilter = filterIds(query.sprint_id);
+        if (sprintFilter.ids.length || sprintFilter.includeNone) {
+            const parts: Record<string, unknown>[] = [];
+            if (sprintFilter.includeNone) {
+                parts.push({ epicId: null });
+                parts.push({ epic: { sprintId: null } });
+            }
+            if (sprintFilter.ids.length) parts.push({ epic: { sprintId: { in: sprintFilter.ids } } });
+            and.push({ OR: parts });
+        }
+        const labelConstraint = await this.overlay.taskRefIdFilter(projectId, "label", labelFilter);
+        if (labelConstraint === "empty") return { tasks: [], page: emptyPageInfo() };
+        if (labelConstraint) and.push({ id: labelConstraint });
+        const assigneeConstraint = await this.overlay.taskRefIdFilter(projectId, "assignee", assigneeFilter);
+        if (assigneeConstraint === "empty") return { tasks: [], page: emptyPageInfo() };
+        if (assigneeConstraint) and.push({ id: assigneeConstraint });
+
+        const cursor = decodeCursor<{ s?: string; p: number; id: string }>(query.cursor);
+        if (cursor) {
+            if (query.status) {
+                and.push({
+                    OR: [
+                        { position: cursor.p, id: { gt: cursor.id } },
+                        { position: { gt: cursor.p } },
+                    ],
+                });
+            } else {
+                and.push({
+                    OR: [
+                        { status: cursor.s, position: cursor.p, id: { gt: cursor.id } },
+                        { status: cursor.s, position: { gt: cursor.p } },
+                        { status: { gt: cursor.s } },
+                    ],
+                });
+            }
+        }
+
         const tasks = await this.prisma.db.task.findMany({
-            where: { projectId },
+            where: { AND: and },
             include: { subtasks: { orderBy: { position: "asc" } } },
-            orderBy: [{ status: "asc" }, { position: "asc" }, { createdAt: "asc" }],
+            orderBy: query.status
+                ? [{ position: "asc" }, { id: "asc" }]
+                : [{ status: "asc" }, { position: "asc" }, { id: "asc" }],
+            take: limit + 1,
         });
-        const refs = tasks.map((t: any) => t.id);
+        const { items, page } = pageOf(tasks, limit, (task: any) =>
+            query.status ? { p: task.position ?? 0, id: task.id } : { s: task.status, p: task.position ?? 0, id: task.id },
+        );
+        const refs = items.map((t: any) => t.id);
         const [assignees, labels] = await Promise.all([
             this.overlay.assigneeMap(projectId, refs),
             this.overlay.labelMap(projectId, refs),
         ]);
         const mapped = [];
-        for (const task of tasks) {
+        for (const task of items) {
             const attachments = await this.localAttachments(projectId, task.id);
             mapped.push(
                 this.mapLocalTask(task, assignees.get(task.id) ?? [], labels.get(task.id) ?? [], task.createdByUserId, attachments),
             );
         }
-        return { tasks: mapped };
+        return { tasks: mapped, page };
     }
 
     async getTask(user: RequestUser, projectId: string, taskId: string) {
@@ -324,7 +430,7 @@ export class TasksFacadeService {
                 }),
             ),
         );
-        return this.listTasks(user, projectId);
+        return { ok: true };
     }
 
     async updateTask(user: RequestUser, projectId: string, taskId: string, body: UpdateTaskBody) {
@@ -430,9 +536,9 @@ export class TasksFacadeService {
         return this.getTask(user, projectId, taskId);
     }
 
-    async listComments(user: RequestUser, projectId: string, taskId: string) {
+    async listComments(user: RequestUser, projectId: string, taskId: string, pageQuery: PageQuery = {}) {
         await this.access.requireMember(projectId, user);
-        return { comments: await this.overlay.listComments(projectId, taskId) };
+        return this.overlay.listComments(projectId, taskId, pageQuery);
     }
 
     async addComment(user: RequestUser, projectId: string, taskId: string, body: string) {

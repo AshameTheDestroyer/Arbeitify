@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import {
     assignBodySchema,
     commentBodySchema,
@@ -13,6 +13,7 @@ import {
 } from "@arbeitify/dto";
 import { AppError } from "@arbeitify/lib";
 import type { Request } from "express";
+import { parsePageQuery, parseTaskListQuery } from "../../src/http/page-query.js";
 import { AuthGuard } from "../auth/auth.guard.js";
 import type { RequestUser } from "../auth/auth.types.js";
 import { TasksFacadeService } from "./tasks.facade.service.js";
@@ -23,8 +24,12 @@ export class TasksController {
     constructor(private readonly tasks: TasksFacadeService) {}
 
     @Get("v1/projects/:projectId/epics")
-    listEpics(@Req() req: Request & { user: RequestUser }, @Param("projectId") projectId: string) {
-        return this.tasks.listEpics(req.user, projectId);
+    listEpics(
+        @Req() req: Request & { user: RequestUser },
+        @Param("projectId") projectId: string,
+        @Query() query: Record<string, unknown>,
+    ) {
+        return this.tasks.listEpics(req.user, projectId, parsePageQuery(query));
     }
 
     @Post("v1/projects/:projectId/epics")
@@ -60,8 +65,12 @@ export class TasksController {
     }
 
     @Get("v1/projects/:projectId/tasks")
-    listTasks(@Req() req: Request & { user: RequestUser }, @Param("projectId") projectId: string) {
-        return this.tasks.listTasks(req.user, projectId);
+    listTasks(
+        @Req() req: Request & { user: RequestUser },
+        @Param("projectId") projectId: string,
+        @Query() query: Record<string, unknown>,
+    ) {
+        return this.tasks.listTasks(req.user, projectId, parseTaskListQuery(query));
     }
 
     @Post("v1/projects/:projectId/tasks")
@@ -167,8 +176,13 @@ export class TasksController {
     }
 
     @Get("v1/projects/:projectId/tasks/:taskId/comments")
-    listComments(@Req() req: Request & { user: RequestUser }, @Param("projectId") projectId: string, @Param("taskId") taskId: string) {
-        return this.tasks.listComments(req.user, projectId, taskId);
+    listComments(
+        @Req() req: Request & { user: RequestUser },
+        @Param("projectId") projectId: string,
+        @Param("taskId") taskId: string,
+        @Query() query: Record<string, unknown>,
+    ) {
+        return this.tasks.listComments(req.user, projectId, taskId, parsePageQuery(query));
     }
 
     @Post("v1/projects/:projectId/tasks/:taskId/comments")

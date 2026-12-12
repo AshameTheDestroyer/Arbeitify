@@ -1,10 +1,60 @@
 import { Injectable } from "@nestjs/common";
-import { AppError, createId } from "@arbeitify/lib";
+import { AppError, createId, decodeCursor, pageOf, resolvePageLimit, type PageInfo } from "@arbeitify/lib";
 import { PrismaService } from "../../src/prisma/prisma.service.js";
 
 @Injectable()
 export class OverlayService {
     constructor(private readonly prisma: PrismaService) {}
+
+    async taskRefIdFilter(
+        projectId: string,
+        kind: "label" | "assignee",
+        filter: { ids: string[]; includeNone: boolean },
+    ): Promise<{ in: string[] } | { notIn: string[] } | "empty" | null> {
+        if (!filter.ids.length && !filter.includeNone) return null;
+        if (kind === "label") {
+            const tagged = await this.prisma.db.taskLabel.findMany({
+                where: { projectId },
+                select: { taskRef: true, labelId: true },
+            });
+            const byTask = new Map<string, string[]>();
+            for (const row of tagged) {
+                const list = byTask.get(row.taskRef) ?? [];
+                list.push(row.labelId);
+                byTask.set(row.taskRef, list);
+            }
+            const taggedIds = [...byTask.keys()];
+            if (filter.ids.length && !filter.includeNone) {
+                const ids = taggedIds.filter((taskRef) => filter.ids.some((id) => (byTask.get(taskRef) ?? []).includes(id)));
+                return ids.length ? { in: ids } : "empty";
+            }
+            if (filter.includeNone && !filter.ids.length) {
+                return taggedIds.length ? { notIn: taggedIds } : null;
+            }
+            const excluded = taggedIds.filter((taskRef) => !filter.ids.some((id) => (byTask.get(taskRef) ?? []).includes(id)));
+            return excluded.length ? { notIn: excluded } : null;
+        }
+        const tagged = await this.prisma.db.taskAssignment.findMany({
+            where: { projectId },
+            select: { taskRef: true, userId: true },
+        });
+        const byTask = new Map<string, string[]>();
+        for (const row of tagged) {
+            const list = byTask.get(row.taskRef) ?? [];
+            list.push(row.userId);
+            byTask.set(row.taskRef, list);
+        }
+        const taggedIds = [...byTask.keys()];
+        if (filter.ids.length && !filter.includeNone) {
+            const ids = taggedIds.filter((taskRef) => filter.ids.some((id) => (byTask.get(taskRef) ?? []).includes(id)));
+            return ids.length ? { in: ids } : "empty";
+        }
+        if (filter.includeNone && !filter.ids.length) {
+            return taggedIds.length ? { notIn: taggedIds } : null;
+        }
+        const excluded = taggedIds.filter((taskRef) => !filter.ids.some((id) => (byTask.get(taskRef) ?? []).includes(id)));
+        return excluded.length ? { notIn: excluded } : null;
+    }
 
     async createdByMap(projectId: string, taskRefs: string[]) {
         const origins = await this.prisma.db.taskOrigin.findMany({
@@ -87,20 +137,40 @@ export class OverlayService {
         });
     }
 
-    async listComments(projectId: string, taskRef: string) {
+    async listComments(
+        projectId: string,
+        taskRef: string,
+        pageQuery: { cursor?: string; limit?: number } = {},
+    ): Promise<{ comments: any[]; page: PageInfo }> {
+        const limit = resolvePageLimit(pageQuery.limit);
+        const cursor = decodeCursor<{ t: string; id: string }>(pageQuery.cursor);
+        const where: Record<string, unknown> = { projectId, taskRef };
+        if (cursor) {
+            const at = new Date(cursor.t);
+            where.OR = [
+                { createdAt: at, id: { gt: cursor.id } },
+                { createdAt: { gt: at } },
+            ];
+        }
         const comments = await this.prisma.db.comment.findMany({
-            where: { projectId, taskRef },
+            where,
             include: { author: true },
-            orderBy: { createdAt: "asc" },
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            take: limit + 1,
         });
-        return comments.map((c: any) => ({
-            id: c.id,
-            body: c.body,
-            author_id: c.authorId,
-            author_display_name: c.author.displayName,
-            created_at: c.createdAt.toISOString(),
-            updated_at: c.updatedAt.toISOString(),
+        const mapped = comments.map((c: any) => ({
+            id: c.id as string,
+            body: c.body as string,
+            author_id: c.authorId as string,
+            author_display_name: c.author.displayName as string,
+            created_at: c.createdAt.toISOString() as string,
+            updated_at: c.updatedAt.toISOString() as string,
         }));
+        const { items, page } = pageOf(mapped, limit, (c: (typeof mapped)[number]) => ({
+            t: c.created_at,
+            id: c.id,
+        }));
+        return { comments: items, page };
     }
 
     async addComment(projectId: string, taskRef: string, authorId: string, body: string) {
