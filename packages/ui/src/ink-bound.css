@@ -539,7 +539,7 @@ html::-webkit-scrollbar-corner {
 .ink-checkbox {
     appearance: none;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.65rem;
     margin: 0;
     padding: 0;
@@ -550,7 +550,15 @@ html::-webkit-scrollbar-corner {
     font: inherit;
     font-weight: 700;
     line-height: 1.25;
-    width: fit-content;
+    width: 100%;
+    max-width: 100%;
+    text-align: start;
+}
+
+.ink-checkbox > :last-child {
+    flex: 1;
+    min-width: 0;
+    text-align: start;
 }
 
 .ink-check {

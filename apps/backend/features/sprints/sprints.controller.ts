@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { createSprintBodySchema, updateSprintBodySchema } from "@arbeitify/dto";
 import { AppError } from "@arbeitify/lib";
 import type { Request } from "express";
+import { parsePageQuery } from "../../src/http/page-query.js";
 import { AuthGuard } from "../auth/auth.guard.js";
 import type { RequestUser } from "../auth/auth.types.js";
 import { SprintsService } from "./sprints.service.js";
@@ -12,8 +13,12 @@ export class SprintsController {
     constructor(private readonly sprints: SprintsService) {}
 
     @Get("v1/projects/:projectId/sprints")
-    list(@Req() req: Request & { user: RequestUser }, @Param("projectId") projectId: string) {
-        return this.sprints.list(req.user, projectId);
+    list(
+        @Req() req: Request & { user: RequestUser },
+        @Param("projectId") projectId: string,
+        @Query() query: Record<string, unknown>,
+    ) {
+        return this.sprints.list(req.user, projectId, parsePageQuery(query));
     }
 
     @Post("v1/projects/:projectId/sprints")

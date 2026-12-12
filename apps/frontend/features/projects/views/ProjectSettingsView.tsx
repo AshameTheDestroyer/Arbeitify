@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppChrome } from "@/components/AppChrome";
 import { PlainLink } from "@/components/PlainLink";
 import { api } from "@/lib/api";
+import { emptyPageInfo, fetchAllPages, mergeById, mergeByKey, withPageQuery, type PageInfo } from "@/lib/page";
 
 type User = { id: string; email: string; display_name: string; is_admin: boolean };
 type PublicUser = { id: string; email: string; display_name: string };
@@ -38,6 +39,10 @@ export function ProjectSettingsView({ projectId }: { projectId: string }) {
     const [labels, setLabels] = useState<ProjectLabel[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [allUsers, setAllUsers] = useState<PublicUser[]>([]);
+    const [usersPage, setUsersPage] = useState<PageInfo>(emptyPageInfo());
+    const [membersPage, setMembersPage] = useState<PageInfo>(emptyPageInfo());
+    const [labelsPage, setLabelsPage] = useState<PageInfo>(emptyPageInfo());
+    const [loadingMore, setLoadingMore] = useState<string | null>(null);
     const [inviteIds, setInviteIds] = useState<string[]>([]);
     const [memberRole, setMemberRole] = useState<"moderator" | "member">("member");
     const [statusModal, setStatusModal] = useState<"create" | "edit" | null>(null);
@@ -70,18 +75,21 @@ export function ProjectSettingsView({ projectId }: { projectId: string }) {
         try {
             const me = await api<{ user: User }>("/v1/auth/me");
             setUser(me.user);
-            const [projectRes, membersRes, statusesRes, labelsRes, usersRes] = await Promise.all([
+            const [projectRes, membersRes, statusList, labelsRes, usersRes] = await Promise.all([
                 api<{ project: Project }>(`/v1/projects/${projectId}`),
-                api<{ members: Member[] }>(`/v1/projects/${projectId}/members`),
-                api<{ statuses: ProjectStatus[] }>(`/v1/projects/${projectId}/statuses`),
-                api<{ labels: ProjectLabel[] }>(`/v1/projects/${projectId}/labels`),
-                api<{ users: PublicUser[] }>("/v1/users"),
+                api<{ members: Member[]; page: PageInfo }>(withPageQuery(`/v1/projects/${projectId}/members`, { limit: 40 })),
+                fetchAllPages<ProjectStatus>(`/v1/projects/${projectId}/statuses`, "statuses"),
+                api<{ labels: ProjectLabel[]; page: PageInfo }>(withPageQuery(`/v1/projects/${projectId}/labels`, { limit: 40 })),
+                api<{ users: PublicUser[]; page: PageInfo }>(withPageQuery("/v1/users", { limit: 40 })),
             ]);
             setProject(projectRes.project);
             setMembers(membersRes.members);
-            setStatuses(statusesRes.statuses);
+            setMembersPage(membersRes.page);
+            setStatuses(statusList);
             setLabels(labelsRes.labels);
+            setLabelsPage(labelsRes.page);
             setAllUsers(usersRes.users);
+            setUsersPage(usersRes.page);
             if (projectRes.project.accent in accents) {
                 setAccent(projectRes.project.accent as AccentId, PROFILE_THEME_ORIGIN);
             }
@@ -94,6 +102,48 @@ export function ProjectSettingsView({ projectId }: { projectId: string }) {
     useEffect(() => {
         void load();
     }, [load]);
+
+    async function loadMoreUsers() {
+        if (!usersPage.has_more || !usersPage.next_cursor || loadingMore) return;
+        setLoadingMore("users");
+        try {
+            const res = await api<{ users: PublicUser[]; page: PageInfo }>(
+                withPageQuery("/v1/users", { cursor: usersPage.next_cursor, limit: 40 }),
+            );
+            setAllUsers((prev) => mergeById(prev, res.users));
+            setUsersPage(res.page);
+        } finally {
+            setLoadingMore(null);
+        }
+    }
+
+    async function loadMoreMembers() {
+        if (!membersPage.has_more || !membersPage.next_cursor || loadingMore) return;
+        setLoadingMore("members");
+        try {
+            const res = await api<{ members: Member[]; page: PageInfo }>(
+                withPageQuery(`/v1/projects/${projectId}/members`, { cursor: membersPage.next_cursor, limit: 40 }),
+            );
+            setMembers((prev) => mergeByKey(prev, res.members, (m) => m.user_id));
+            setMembersPage(res.page);
+        } finally {
+            setLoadingMore(null);
+        }
+    }
+
+    async function loadMoreLabels() {
+        if (!labelsPage.has_more || !labelsPage.next_cursor || loadingMore) return;
+        setLoadingMore("labels");
+        try {
+            const res = await api<{ labels: ProjectLabel[]; page: PageInfo }>(
+                withPageQuery(`/v1/projects/${projectId}/labels`, { cursor: labelsPage.next_cursor, limit: 40 }),
+            );
+            setLabels((prev) => mergeById(prev, res.labels));
+            setLabelsPage(res.page);
+        } finally {
+            setLoadingMore(null);
+        }
+    }
 
     async function saveAccent(accent: AccentId) {
         if (!canModerate) return;
@@ -362,6 +412,11 @@ export function ProjectSettingsView({ projectId }: { projectId: string }) {
                         </li>
                     ))}
                 </ul>
+                {labelsPage.has_more ? (
+                    <Button loading={loadingMore === "labels"} onPress={() => void loadMoreLabels()}>
+                        Load more
+                    </Button>
+                ) : null}
             </section>
 
             <section className="af-panel af-accent-panel">
@@ -373,6 +428,9 @@ export function ProjectSettingsView({ projectId }: { projectId: string }) {
                             value={inviteIds}
                             onChange={setInviteIds}
                             searchPlaceholder={t("app", "invite_search")}
+                            hasMore={usersPage.has_more}
+                            loadingMore={loadingMore === "users"}
+                            onLoadMore={() => void loadMoreUsers()}
                             options={inviteOptions}
                         />
                         <div className="af-row">
@@ -441,6 +499,11 @@ export function ProjectSettingsView({ projectId }: { projectId: string }) {
                         );
                     })}
                 </ul>
+                {membersPage.has_more ? (
+                    <Button loading={loadingMore === "members"} onPress={() => void loadMoreMembers()}>
+                        Load more
+                    </Button>
+                ) : null}
             </section>
 
             <Modal

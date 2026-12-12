@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import { AppError, createId } from "@arbeitify/lib";
-import type { CreateSprintBody, UpdateSprintBody } from "@arbeitify/dto";
+import { AppError, createId, decodeCursor, pageOf, resolvePageLimit } from "@arbeitify/lib";
+import type { CreateSprintBody, PageQuery, UpdateSprintBody } from "@arbeitify/dto";
 import { PrismaService } from "../../src/prisma/prisma.service.js";
 import type { RequestUser } from "../auth/auth.types.js";
 import { ProjectAccessService } from "../projects/project-access.service.js";
@@ -23,14 +23,26 @@ export class SprintsService {
         };
     }
 
-    async list(user: RequestUser, projectId: string) {
+    async list(user: RequestUser, projectId: string, pageQuery: PageQuery = {}) {
         await this.access.requireMember(projectId, user);
+        const limit = resolvePageLimit(pageQuery.limit);
+        const cursor = decodeCursor<{ t: string; id: string }>(pageQuery.cursor);
+        const where: Record<string, unknown> = { projectId };
+        if (cursor) {
+            const at = new Date(cursor.t);
+            where.OR = [
+                { createdAt: at, id: { lt: cursor.id } },
+                { createdAt: { lt: at } },
+            ];
+        }
         const sprints = await this.prisma.db.sprint.findMany({
-            where: { projectId },
+            where,
             include: { epics: { select: { id: true } } },
-            orderBy: { createdAt: "desc" },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: limit + 1,
         });
-        return { sprints: sprints.map((s: any) => this.map(s)) };
+        const { items, page } = pageOf(sprints, limit, (s: any) => ({ t: s.createdAt.toISOString(), id: s.id }));
+        return { sprints: items.map((s: any) => this.map(s)), page };
     }
 
     async create(user: RequestUser, projectId: string, body: CreateSprintBody) {

@@ -1,5 +1,14 @@
 import { Injectable, OnModuleInit } from "@nestjs/common";
-import { AppError, createId, createSessionToken, hashPassword, verifyPassword } from "@arbeitify/lib";
+import {
+    AppError,
+    createId,
+    createSessionToken,
+    decodeCursor,
+    hashPassword,
+    pageOf,
+    resolvePageLimit,
+    verifyPassword,
+} from "@arbeitify/lib";
 import { PrismaService } from "../../src/prisma/prisma.service.js";
 import type { AuthUser } from "./auth.types.js";
 
@@ -127,17 +136,33 @@ export class AuthService implements OnModuleInit {
         };
     }
 
-    async listUsers() {
-        const users = await this.prisma.db.user.findMany({
-            orderBy: { displayName: "asc" },
+    async listUsers(pageQuery: { cursor?: string; limit?: number } = {}) {
+        const limit = resolvePageLimit(pageQuery.limit);
+        const cursor = decodeCursor<{ n: string; id: string }>(pageQuery.cursor);
+        const where: Record<string, unknown> = {};
+        if (cursor) {
+            where.OR = [
+                { displayName: cursor.n, id: { gt: cursor.id } },
+                { displayName: { gt: cursor.n } },
+            ];
+        }
+        const users: { id: string; email: string; displayName: string }[] = await this.prisma.db.user.findMany({
+            where,
+            orderBy: [{ displayName: "asc" }, { id: "asc" }],
             select: { id: true, email: true, displayName: true },
+            take: limit + 1,
         });
+        const { items, page } = pageOf(users, limit, (u) => ({
+            n: u.displayName,
+            id: u.id,
+        }));
         return {
-            users: users.map((u: { id: string; email: string; displayName: string }) => ({
+            users: items.map((u) => ({
                 id: u.id,
                 email: u.email,
                 display_name: u.displayName,
             })),
+            page,
         };
     }
 }

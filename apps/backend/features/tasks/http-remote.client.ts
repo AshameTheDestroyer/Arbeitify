@@ -1,7 +1,17 @@
 import { Injectable } from "@nestjs/common";
 import { AppError } from "@arbeitify/lib";
-import { remoteCapabilitiesSchema, remoteTaskSchema, type RemoteCapabilities, type RemoteTask } from "@arbeitify/dto";
-import { z } from "zod";
+import {
+    remoteCapabilitiesSchema,
+    remoteEpicListSchema,
+    remoteTaskListSchema,
+    remoteTaskSchema,
+    type PageQuery,
+    type RemoteCapabilities,
+    type RemoteEpicList,
+    type RemoteTask,
+    type RemoteTaskList,
+    type TaskListQuery,
+} from "@arbeitify/dto";
 
 type RemoteAuth = {
     baseUrl: string;
@@ -22,8 +32,23 @@ export class HttpRemoteClient {
         return headers;
     }
 
-    private url(auth: RemoteAuth, path: string) {
-        return new URL(path.replace(/^\//, ""), auth.baseUrl.endsWith("/") ? auth.baseUrl : `${auth.baseUrl}/`).toString();
+    private url(auth: RemoteAuth, path: string, query?: Record<string, string | number | undefined | null>) {
+        const base = new URL(path.replace(/^\//, ""), auth.baseUrl.endsWith("/") ? auth.baseUrl : `${auth.baseUrl}/`);
+        if (query) {
+            for (const [key, value] of Object.entries(query)) {
+                if (value === undefined || value === null || value === "") continue;
+                base.searchParams.set(key, String(value));
+            }
+        }
+        return base.toString();
+    }
+
+    private appendListParams(url: URL, key: string, value: string | string[] | undefined) {
+        if (value === undefined) return;
+        const values = Array.isArray(value) ? value : [value];
+        for (const item of values) {
+            url.searchParams.append(key, item);
+        }
     }
 
     async fetchCapabilities(auth: RemoteAuth): Promise<RemoteCapabilities> {
@@ -35,25 +60,30 @@ export class HttpRemoteClient {
         return remoteCapabilitiesSchema.parse(json);
     }
 
-    async listEpics(auth: RemoteAuth) {
-        const res = await fetch(this.url(auth, "epics"), { headers: this.headers(auth) });
+    async listEpics(auth: RemoteAuth, page: PageQuery = {}): Promise<RemoteEpicList> {
+        const res = await fetch(this.url(auth, "epics", { cursor: page.cursor, limit: page.limit }), {
+            headers: this.headers(auth),
+        });
         if (!res.ok) {
             throw new AppError({ code: "REMOTE_ERROR", message: `List epics failed (${res.status})`, status: 502 });
         }
-        const json = (await res.json()) as { epics?: unknown } | unknown[];
-        const epics = z
-            .array(z.object({ id: z.string(), title: z.string(), description: z.string().nullable().optional() }))
-            .parse(Array.isArray(json) ? json : (json as { epics?: unknown }).epics);
-        return epics;
+        const json = await res.json();
+        return remoteEpicListSchema.parse(json);
     }
 
-    async listTasks(auth: RemoteAuth): Promise<RemoteTask[]> {
-        const res = await fetch(this.url(auth, "tasks"), { headers: this.headers(auth) });
+    async listTasks(auth: RemoteAuth, query: TaskListQuery = {}): Promise<RemoteTaskList> {
+        const target = new URL(this.url(auth, "tasks"));
+        if (query.cursor) target.searchParams.set("cursor", query.cursor);
+        if (query.limit !== undefined) target.searchParams.set("limit", String(query.limit));
+        if (query.status) target.searchParams.set("status", query.status);
+        if (query.q) target.searchParams.set("q", query.q);
+        this.appendListParams(target, "epic_id", query.epic_id);
+        const res = await fetch(target.toString(), { headers: this.headers(auth) });
         if (!res.ok) {
             throw new AppError({ code: "REMOTE_ERROR", message: `List tasks failed (${res.status})`, status: 502 });
         }
-        const json = (await res.json()) as { tasks?: unknown } | unknown[];
-        return z.array(remoteTaskSchema).parse(Array.isArray(json) ? json : (json as { tasks?: unknown }).tasks);
+        const json = await res.json();
+        return remoteTaskListSchema.parse(json);
     }
 
     async getTask(auth: RemoteAuth, taskId: string): Promise<RemoteTask> {

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import {
     createProjectStatusBodySchema,
     reorderProjectStatusesBodySchema,
@@ -6,6 +6,7 @@ import {
 } from "@arbeitify/dto";
 import { AppError } from "@arbeitify/lib";
 import type { Request } from "express";
+import { parsePageQuery } from "../../src/http/page-query.js";
 import { AuthGuard } from "../auth/auth.guard.js";
 import type { RequestUser } from "../auth/auth.types.js";
 import { StatusesService } from "./statuses.service.js";
@@ -16,8 +17,12 @@ export class StatusesController {
     constructor(private readonly statuses: StatusesService) {}
 
     @Get("v1/projects/:projectId/statuses")
-    list(@Req() req: Request & { user: RequestUser }, @Param("projectId") projectId: string) {
-        return this.statuses.list(req.user, projectId);
+    list(
+        @Req() req: Request & { user: RequestUser },
+        @Param("projectId") projectId: string,
+        @Query() query: Record<string, unknown>,
+    ) {
+        return this.statuses.list(req.user, projectId, parsePageQuery(query));
     }
 
     @Post("v1/projects/:projectId/statuses")

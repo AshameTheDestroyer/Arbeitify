@@ -11,6 +11,7 @@ export function IconButton({
     size = "icon-sm",
     danger,
     disabled,
+    pressed,
 }: {
     icon: LucideIcon;
     label: string;
@@ -19,6 +20,7 @@ export function IconButton({
     size?: "icon" | "icon-sm";
     danger?: boolean;
     disabled?: boolean;
+    pressed?: boolean;
 }) {
     return (
         <Button
@@ -28,6 +30,8 @@ export function IconButton({
             ariaLabel={label}
             title={label}
             disabled={disabled}
+            ariaPressed={pressed}
+            active={pressed}
             onPress={onPress}
         >
             <Icon size={size === "icon" ? 18 : 15} strokeWidth={2.5} aria-hidden />

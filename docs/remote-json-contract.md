@@ -29,6 +29,40 @@ Configured per project:
 
 Every remote request sends `Accept: application/json`. JSON write bodies also send `Content-Type: application/json`.
 
+## Pagination
+
+All remote **list** endpoints are cursor-paginated.
+
+### Query
+
+| Param | Required | Notes |
+| --- | --- | --- |
+| `cursor` | no | Opaque string from a previous `page.next_cursor`. Omit on the first page. |
+| `limit` | no | Page size. Arbeitify sends `1…100` (default `40`). |
+
+### Response envelope
+
+Every list response **must** include a `page` object next to the resource array:
+
+```json
+{
+  "tasks": [ /* … */ ],
+  "page": {
+    "next_cursor": "opaque-or-null",
+    "has_more": false
+  }
+}
+```
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `page.next_cursor` | yes | `string` when more rows exist; otherwise `null` |
+| `page.has_more` | yes | `true` iff another page is available |
+
+Bare arrays (without `page`) are **not** accepted.
+
+Repeatable filter query params (when supported) may appear multiple times, e.g. `epic_id=a&epic_id=none`. The sentinel value `none` means “unassigned / empty” for that dimension.
+
 ## Capabilities
 
 `GET {base}/capabilities`
@@ -45,15 +79,14 @@ Every remote request sends `Accept: application/json`. JSON write bodies also se
 
 ### List
 
-`GET {base}/epics`
-
-Accepted response shapes:
+`GET {base}/epics?cursor=&limit=`
 
 ```json
-{ "epics": [{ "id": "01", "title": "Auth", "description": "…" }] }
+{
+  "epics": [{ "id": "01", "title": "Auth", "description": "…" }],
+  "page": { "next_cursor": null, "has_more": false }
+}
 ```
-
-or a bare array of epic objects.
 
 Fields:
 
@@ -79,15 +112,24 @@ Response: `{ "epic": { "id", "title", "description?" } }` or the epic object its
 
 ### List
 
-`GET {base}/tasks`
+`GET {base}/tasks?cursor=&limit=&status=&q=&epic_id=`
 
-Accepted response shapes:
+Optional filters Arbeitify may forward:
+
+| Param | Notes |
+| --- | --- |
+| `status` | Single status key (board column paging) |
+| `q` | Free-text search over title/summary |
+| `epic_id` | Repeatable; may include `none` |
 
 ```json
-{ "tasks": [ /* Task */ ] }
+{
+  "tasks": [ /* Task */ ],
+  "page": { "next_cursor": "…", "has_more": true }
+}
 ```
 
-or a bare array of tasks.
+Assignee / label / sprint filters are Arbeitify overlays and are applied after the remote page is fetched.
 
 ### Get one
 
@@ -185,8 +227,9 @@ For **local** projects, attachments are stored by Arbeitify (MinIO) and served u
 
 ## Consumer checklist
 
-1. Implement `GET capabilities`, `GET epics`, `GET tasks`, `GET tasks/:id`.
-2. If writable: `POST epics`, `POST/PATCH tasks`, attachment upload/delete as needed.
-3. Keep task `id` stable; overlays key off it.
-4. Omit user/assignee/label/sprint fields from remote JSON.
-5. Use status strings that the Arbeitify project will configure as status keys.
+1. Implement `GET capabilities`, paginated `GET epics`, paginated `GET tasks`, `GET tasks/:id`.
+2. List responses must include `{ resource_array, page: { next_cursor, has_more } }`.
+3. If writable: `POST epics`, `POST/PATCH tasks`, attachment upload/delete as needed.
+4. Keep task `id` stable; overlays key off it.
+5. Omit user/assignee/label/sprint fields from remote JSON.
+6. Use status strings that the Arbeitify project will configure as status keys.

@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Post, Req, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Post, Query, Req, Res, UseGuards } from "@nestjs/common";
 import { apiPaths, loginBodySchema, registerBodySchema } from "@arbeitify/dto";
 import { AppError } from "@arbeitify/lib";
 import type { Request, Response } from "express";
+import { parsePageQuery } from "../../src/http/page-query.js";
 import { AuthGuard } from "./auth.guard.js";
 import { AuthService } from "./auth.service.js";
 import type { RequestUser } from "./auth.types.js";
@@ -63,7 +64,7 @@ export class AuthController {
 
     @Get(apiPaths.users.replace(/^\//, ""))
     @UseGuards(AuthGuard)
-    listUsers() {
-        return this.auth.listUsers();
+    listUsers(@Query() query: Record<string, unknown>) {
+        return this.auth.listUsers(parsePageQuery(query));
     }
 }

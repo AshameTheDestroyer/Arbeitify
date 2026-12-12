@@ -1,3 +1,14 @@
+.af-scroll-top {
+    position: fixed;
+    inset-inline-end: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 40;
+}
+
+.af-scroll-top .ink-btn {
+    box-shadow: 3px 3px 0 var(--ink-shadow);
+}
+
 .af-shell {
     min-height: 100vh;
     max-width: 100vw;
@@ -129,6 +140,75 @@
     gap: 0.75rem;
 }
 
+.af-fact {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.af-fact-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+
+.af-fact-value {
+    margin: 0;
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.af-fact-value[data-muted="true"] {
+    color: var(--ink-muted);
+    font-weight: 600;
+}
+
+.af-fact-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.25rem;
+}
+
+.af-fact-row .af-fact {
+    flex: 1 1 8rem;
+}
+
+.af-readonly-checks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.45rem;
+}
+
+.af-readonly-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    border-bottom: 2px solid color-mix(in srgb, var(--ink-line) 35%, transparent);
+    padding-bottom: 0.35rem;
+    min-width: 0;
+}
+
+.af-readonly-check-text {
+    flex: 1;
+    min-width: 0;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+.af-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
 .af-row {
     display: flex;
     gap: 0.75rem;
@@ -181,10 +261,143 @@
     margin: 2rem auto 0;
 }
 
-.af-kanban {
+.af-filter-clear {
+    display: flex;
+    align-items: end;
+    align-self: end;
+    min-width: 0;
+}
+
+.af-filter-clear .ink-btn {
+    width: 3.25rem;
+    height: 3.25rem;
+    min-width: 3.25rem;
+    box-sizing: border-box;
+}
+
+.af-filter-clear .ink-btn:disabled {
+    opacity: 0.4;
+}
+
+.af-icon-toggle {
+    display: inline-flex;
+    align-items: stretch;
+    border: 2px solid var(--ink-line);
+    border-radius: var(--ink-radius);
+    background: var(--ink-paper);
+    box-shadow: 2px 2px 0 var(--ink-shadow);
+    margin-inline-start: auto;
+    height: 3.25rem;
+    box-sizing: border-box;
+    align-self: end;
+    overflow: hidden;
+}
+
+.af-icon-toggle .ink-btn {
+    height: 100%;
+    min-height: 0;
+    width: 2.75rem;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    border-inline-end: 2px solid var(--ink-line);
+}
+
+.af-icon-toggle .ink-btn:last-child {
+    border-inline-end: 0;
+}
+
+.af-board-lanes {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(240px, 280px);
+    gap: 1.25rem;
+}
+
+.af-board-lane {
+    display: grid;
+    gap: 0.65rem;
+    min-width: 0;
+}
+
+.af-board-lane-head {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    margin: 0;
+    padding: 0.45rem 0.15rem;
+    border: 0;
+    border-bottom: 3px solid color-mix(in srgb, var(--ink-accent) 45%, var(--ink-line));
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.af-board-lane-head:hover {
+    color: var(--ink-accent);
+}
+
+.af-board-lane-head:focus-visible {
+    outline: 2px dashed var(--ink-accent);
+    outline-offset: 2px;
+}
+
+.af-board-lane-title {
+    margin: 0;
+    font-family: var(--ink-font-display);
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.af-board-lane-meta {
+    color: var(--ink-muted);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.af-board-lane-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.af-board-lane-fold {
+    transition: transform 0.22s ease;
+}
+
+.af-board-lane[data-collapsed="true"] .af-board-lane-fold {
+    transform: rotate(-90deg);
+}
+
+.af-board-lane-body {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 0.28s ease;
+    min-width: 0;
+}
+
+.af-board-lane[data-collapsed="true"] .af-board-lane-body {
+    grid-template-rows: 0fr;
+}
+
+.af-board-lane-body-inner {
+    overflow: hidden;
+    min-height: 0;
+    min-width: 0;
+}
+
+.af-board-lane-nested {
+    display: grid;
+    gap: 0.85rem;
+    padding-inline-start: 0.75rem;
+    border-inline-start: 3px solid color-mix(in srgb, var(--ink-line) 70%, transparent);
+}
+
+.af-kanban {
+    display: flex;
     gap: 0.85rem;
     width: 100%;
     max-width: 100%;
@@ -201,8 +414,74 @@
     background: color-mix(in srgb, var(--ink-paper) 70%, var(--ink-field));
     box-shadow: 4px 4px 0 var(--ink-shadow);
     min-height: 22rem;
+    height: auto;
     display: flex;
     flex-direction: column;
+    flex: 0 0 260px;
+    width: 260px;
+    max-width: 280px;
+    min-width: 240px;
+    overflow: hidden;
+    align-self: stretch;
+    transition:
+        flex-basis 0.28s ease,
+        width 0.28s ease,
+        min-width 0.28s ease,
+        max-width 0.28s ease,
+        min-height 0.28s ease,
+        height 0.28s ease;
+}
+
+.af-column[data-collapsed="true"] {
+    flex-basis: 3rem;
+    width: 3rem;
+    min-width: 3rem;
+    max-width: 3rem;
+    min-height: unset;
+    height: max-content;
+    align-self: start;
+}
+
+.af-column[data-collapsed="true"] .af-column-head {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.55rem;
+    padding: 0.65rem 0.35rem;
+    border-bottom: 0;
+    writing-mode: horizontal-tb;
+    cursor: pointer;
+}
+
+.af-column[data-collapsed="true"] .af-column-title {
+    flex: 0 0 auto;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+    word-break: keep-all;
+    overflow: visible;
+    min-width: unset;
+    min-height: unset;
+    width: auto;
+    max-width: none;
+    max-height: none;
+}
+
+.af-column[data-collapsed="true"] .af-status-actions {
+    flex-direction: column;
+}
+
+.af-column-fold {
+    display: inline-flex;
+    transition: transform 0.22s ease;
+}
+
+.af-column[data-collapsed="true"] .af-column-fold {
+    transform: rotate(90deg);
+}
+
+.af-column[data-collapsed="true"] .af-column-body {
+    display: none;
 }
 
 .af-column[data-drop="true"] {
@@ -216,19 +495,37 @@
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0.75rem 0.85rem;
-    border-bottom: 3px solid var(--ink-line);
-    background: var(--ink-field);
+    border-bottom: 3px solid color-mix(in srgb, var(--af-status-color, var(--ink-line)) 55%, var(--ink-line));
+    background: var(--af-status-color, var(--ink-field));
+    color: var(--ink-accent-contrast, #fff);
+    user-select: none;
     cursor: grab;
 }
 
+.af-column-head:active {
+    cursor: grabbing;
+}
+
+.af-column-head .ink-btn {
+    color: inherit;
+    cursor: pointer;
+}
+
+.af-column-head .af-column-title {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 .af-column-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
+    display: block;
     margin: 0;
     font-family: var(--ink-font-display);
     font-size: 1rem;
     font-weight: 800;
+    color: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .af-column-count {
@@ -238,8 +535,9 @@
     min-width: 1.6rem;
     height: 1.6rem;
     padding: 0 0.35rem;
-    border: 2px solid var(--ink-line);
-    background: var(--ink-paper);
+    border: 2px solid color-mix(in srgb, #fff 55%, transparent);
+    background: color-mix(in srgb, #000 22%, transparent);
+    color: inherit;
     font-size: 0.8rem;
     font-weight: 800;
 }
@@ -251,6 +549,10 @@
     flex: 1;
     align-content: start;
     align-items: stretch;
+    transition:
+        opacity 0.2s ease,
+        flex 0.28s ease,
+        padding 0.28s ease;
 }
 
 .af-card {
@@ -357,16 +659,15 @@
     display: flex;
     justify-content: space-between;
     gap: 0.75rem;
-    align-items: center;
+    align-items: flex-start;
     border-bottom: 2px solid color-mix(in srgb, var(--ink-line) 35%, transparent);
     padding-bottom: 0.35rem;
     min-width: 0;
 }
 
 .af-member-row > :first-child {
+    flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .af-attachment {

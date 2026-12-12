@@ -258,6 +258,9 @@ export type ChecklistComboboxProps<T extends string | number = string> = {
     emptyMessage?: string;
     disabled?: boolean;
     pageSize?: number;
+    hasMore?: boolean;
+    loadingMore?: boolean;
+    onLoadMore?: () => void;
 };
 
 export type ToastTone = "neutral" | "accent" | "danger";
