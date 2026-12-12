@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./Button";
+import { CloseIcon } from "./close-icon";
 import type { DrawerProps } from "./types";
 
 export function Drawer({ open, title, onClose, side = "start", children }: DrawerProps) {
@@ -48,7 +49,7 @@ export function Drawer({ open, title, onClose, side = "start", children }: Drawe
                         {title}
                     </h2>
                     <Button variant="ghost" size="icon-sm" ariaLabel="Close" onPress={onClose}>
-                        ×
+                        <CloseIcon />
                     </Button>
                 </div>
                 <div className="ink-drawer-body">{children as ReactNode}</div>

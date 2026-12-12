@@ -23,6 +23,9 @@ export function ChecklistCombobox<T extends string | number = string>({
     emptyMessage = "No matches",
     disabled,
     pageSize = 20,
+    hasMore: remoteHasMore,
+    loadingMore,
+    onLoadMore,
 }: ChecklistComboboxProps<T>) {
     const listId = useId();
     const [query, setQuery] = useState("");
@@ -42,8 +45,8 @@ export function ChecklistCombobox<T extends string | number = string>({
         setVisibleCount(pageSize);
     }, [query, pageSize, options]);
 
-    const visible = filtered.slice(0, visibleCount);
-    const hasMore = visibleCount < filtered.length;
+    const visible = onLoadMore ? filtered : filtered.slice(0, visibleCount);
+    const hasMore = onLoadMore ? Boolean(remoteHasMore) : visibleCount < filtered.length;
     const summary =
         value.length === 0
             ? placeholder
@@ -132,8 +135,16 @@ export function ChecklistCombobox<T extends string | number = string>({
                         })}
                     </div>
                     {hasMore ? (
-                        <button type="button" className="ink-btn ink-btn-ghost ink-btn-sm" onClick={() => setVisibleCount((count) => count + pageSize)}>
-                            Load more
+                        <button
+                            type="button"
+                            className="ink-btn ink-btn-ghost ink-btn-sm"
+                            disabled={Boolean(loadingMore)}
+                            onClick={() => {
+                                if (onLoadMore) onLoadMore();
+                                else setVisibleCount((count) => count + pageSize);
+                            }}
+                        >
+                            {loadingMore ? "…" : "Load more"}
                         </button>
                     ) : null}
                 </div>

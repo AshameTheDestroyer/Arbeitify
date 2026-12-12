@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./Button";
+import { CloseIcon } from "./close-icon";
 import type { ModalProps } from "./types";
 
 export function Modal({
@@ -70,7 +71,7 @@ export function Modal({
                         ) : null}
                     </div>
                     <Button variant="ghost" size="icon-sm" ariaLabel="Close" disabled={pending} onPress={onClose}>
-                        ×
+                        <CloseIcon />
                     </Button>
                 </div>
                 <div className="ink-modal-body">{children as ReactNode}</div>

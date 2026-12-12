@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { CloseIcon } from "./close-icon";
 import type { ToastApi, ToastItem, ToastTone } from "./types";
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -35,7 +36,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     <div key={item.id} className="ink-toast" data-tone={item.tone ?? "neutral"} role={item.tone === "danger" ? "alert" : "status"}>
                         <span>{item.message}</span>
                         <button type="button" className="ink-toast-dismiss" aria-label="Dismiss" onClick={() => dismiss(item.id)}>
-                            ×
+                            <CloseIcon size={14} />
                         </button>
                     </div>
                 ))}
