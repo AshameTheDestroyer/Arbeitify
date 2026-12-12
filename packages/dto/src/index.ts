@@ -5,3 +5,4 @@ export * from "./task.js";
 export * from "./status.js";
 export * from "./label.js";
 export * from "./remote.js";
+export * from "./page.js";

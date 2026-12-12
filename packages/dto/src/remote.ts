@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pageInfoSchema } from "./page.js";
 import { attachmentSchema, subtaskSchema, taskPrioritySchema, taskStatusSchema } from "./task.js";
 
 export const remoteCapabilitiesSchema = z.object({
@@ -24,5 +25,19 @@ export const remoteTaskSchema = z.object({
     attachments: z.array(attachmentSchema).optional().default([]),
 });
 
+export const remotePageSchema = pageInfoSchema;
+
+export const remoteEpicListSchema = z.object({
+    epics: z.array(remoteEpicSchema),
+    page: remotePageSchema,
+});
+
+export const remoteTaskListSchema = z.object({
+    tasks: z.array(remoteTaskSchema),
+    page: remotePageSchema,
+});
+
 export type RemoteCapabilities = z.infer<typeof remoteCapabilitiesSchema>;
 export type RemoteTask = z.infer<typeof remoteTaskSchema>;
+export type RemoteEpicList = z.infer<typeof remoteEpicListSchema>;
+export type RemoteTaskList = z.infer<typeof remoteTaskListSchema>;
